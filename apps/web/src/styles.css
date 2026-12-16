@@ -1,0 +1,105 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/manrope';
+
+/* Farben und Schrift aus der UI-Spec, Abschnitt 2. */
+@theme {
+  --font-sans: 'Manrope Variable', system-ui, sans-serif;
+  --color-ground: #10141c;
+  --color-surface: #191f2b;
+  --color-raised: #222b39;
+  --color-line: #303a49;
+  --color-primary: #45d483;
+  --color-info: #5b9cff;
+  --color-warn: #f2b84b;
+  --color-danger: #f06464;
+  --color-ink: #f4f6fa;
+  --color-muted: #9ba7b7;
+}
+
+:root {
+  color-scheme: dark;
+}
+body {
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-x: clip;
+}
+button,
+select,
+input[type='radio'],
+label[for],
+summary {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--color-info);
+  outline-offset: 2px;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.field {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 10px;
+  border: 1px solid var(--color-line);
+  background: var(--color-ground);
+  padding: 0 14px;
+  font-size: 16px;
+  color: var(--color-ink);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border-radius: 10px;
+  padding: 0 20px;
+  font-weight: 700;
+}
+.btn-primary {
+  background: var(--color-primary);
+  color: #07170e;
+}
+.btn-quiet {
+  border: 1px solid var(--color-line);
+  color: var(--color-ink);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.choice {
+  display: block;
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  padding: 12px 14px;
+}
+.choice:has(input:checked) {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
+}
+.choice:has(input:focus-visible) {
+  outline: 3px solid var(--color-info);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}

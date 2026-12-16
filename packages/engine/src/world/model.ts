@@ -1,0 +1,92 @@
+/**
+ * Zeilen der erzeugten Welt. Feldnamen entsprechen den Datenbankspalten in camelCase,
+ * dadurch braucht die Datenbankschicht keine Übersetzung von Hand. Ja/Nein steht als 0/1.
+ */
+import type { Attribute, Position } from '@fm/config';
+
+export interface CountryRow { countryId: number; key: string; name: string; code: string; continent: string; hasLeagues: 0 | 1; scoutingRegion: string; reputation: number; footballQuality: number; youthDevelopmentQuality: number; financialStrength: number }
+export interface RegionRow { regionId: number; countryId: number; name: string; population: number; youthTalentFactor: number; regionalReputation: number }
+export interface SeasonRow { seasonId: number; startDate: string; endDate: string; status: 'upcoming' | 'active' | 'completed' }
+export interface CoefficientRow { countryId: number; seasonId: number; points: number }
+export interface LeagueRow { leagueId: number; key: string; countryId: number; name: string; divisionLevel: number; reputation: number; financialLevel: number }
+export interface ClubRow { clubId: number; name: string; shortName: string; countryId: number; regionId: number; leagueId: number | null; foundedYear: number; primaryColor: string; secondaryColor: string; crestSeed: string; clubType: string; philosophy: string; reputation: number; fanbaseSize: number; financialStrength: number; ambition: number; preferredFormation: string; playingStyle: string; captainId: number | null }
+export interface StadiumRow { stadiumId: number; clubId: number; name: string; capacity: number; condition: number; atmosphere: number; ticketPrice: number }
+export interface FacilityRow { clubId: number; facilityType: string; level: number; upgradeReadyDate: string | null }
+export interface AiProfileRow { clubId: number; strategy: string; transferAggressiveness: number; wageDiscipline: number; youthFocus: number; shortTermAmbition: number; tacticalRisk: number; financialRisk: number; squadRotation: number; preferredAge: number }
+export interface RivalryRow { clubAId: number; clubBId: number; origin: string; intensity: number }
+export interface ClubSeasonRow { clubId: number; seasonId: number; leagueId: number | null; boardConfidence: number; fanConfidence: number }
+export interface ObjectiveRow { objectiveId: number; clubId: number; seasonId: number; type: string; targetValue: number | null; importance: number; status: string }
+export interface HonourRow { honourId: number; clubId: number; seasonYear: number; type: string; competitionId: number | null; description: string }
+export interface FinanceRow { clubId: number; balance: number; debt: number; creditLimit: number; transferBudget: number; wageBudget: number; status: string }
+export interface PlayerRow { playerId: number; firstName: string; lastName: string; dateOfBirth: string; nationalityId: number; secondNationalityId: number | null; birthplaceRegionId: number | null; heightCm: number; preferredFoot: string; primaryPosition: Position; ambition: number; professionalism: number; loyalty: number; adaptability: number; injuryProneness: number; reputation: number; careerStatus: string; youthClubId: number | null; appearsOn: string; generationKey: string }
+export interface SecondaryPositionRow { playerId: number; position: Position }
+export interface MarketYouthRow { playerId: number; seasonId: number }
+export type AttributeRow = { playerId: number } & Record<Attribute, number>;
+export interface PotentialRow { playerId: number; hiddenPotential: number; developmentRate: number; declineRate: number; peakAge: number; attributeLimits: string }
+export interface PlayerStateRow { playerId: number; overall: number; fitness: number; morale: number; form: number; marketValue: number; integration: number }
+export interface TraitRow { playerId: number; trait: string; strength: number }
+export interface GoalRow { goalId: number; playerId: number; type: string; priority: number; status: string; createdOn: string }
+export interface RelationshipRow { playerAId: number; playerBId: number; value: number }
+export interface CareerEventRow { careerEventId: number; playerId: number; eventDate: string; type: string; clubId: number | null; competitionId: number | null; description: string }
+export interface ContractRow { contractId: number; playerId: number; clubId: number; startDate: string; endDate: string; weeklySalary: number; squadRole: string; releaseClause: number | null; signingBonus: number; appearanceBonus: number; goalBonus: number; promotionBonus: number; status: string }
+export interface StaffRow { staffId: number; firstName: string; lastName: string; nationalityId: number; dateOfBirth: string; role: string; skillLevel: number; reputation: number; clubId: number | null; weeklySalary: number; contractEndDate: string | null }
+export interface ScoutRow { staffId: number; talentJudgement: number; abilityJudgement: number; experience: number; regionKnowledge: string }
+export interface ManagerRow { managerId: number; isUser: 0 | 1; firstName: string; lastName: string; dateOfBirth: string; nationalityId: number; startProfile: string | null; reputation: number; mediaReputation: number; totalXp: number; privateFunds: number; careerStatus: string }
+export interface TenureRow { tenureId: number; managerId: number; clubId: number; startDate: string; endDate: string | null; weeklySalary: number; endReason: string | null }
+export interface TacticRow { clubId: number; formation: string; style: string; mentality: string; instructions: string; chemistry: number }
+export interface FamiliarityRow { clubId: number; formation: string; value: number }
+export interface CompetitionRow { competitionId: number; key: string; name: string; type: string; countryId: number | null; leagueId: number | null; reputation: number }
+export interface CompetitionSeasonRow { competitionSeasonId: number; competitionId: number; seasonId: number; winnerClubId: number | null; status: string }
+export interface CompetitionEntryRow { competitionSeasonId: number; clubId: number; qualifiedVia: string }
+export interface FinalStandingRow { competitionSeasonId: number; clubId: number; position: number; matchesPlayed: number; wins: number; draws: number; losses: number; goalsFor: number; goalsAgainst: number; points: number; outcome: string | null }
+export interface XpEntryRow { sourceKey: string; managerId: number; gameDate: string; category: string | null; amount: number }
+export interface TrainingSessionRow { clubId: number; weekday: number; focus: string; intensity: string }
+
+/** Schlüssel = Tabellenname. Was hier fehlt (Spiele, Ereignisse usw.), ist zum Start leer. */
+export interface WorldTables {
+  country: CountryRow[];
+  region: RegionRow[];
+  season: SeasonRow[];
+  country_coefficient: CoefficientRow[];
+  league: LeagueRow[];
+  club: ClubRow[];
+  stadium: StadiumRow[];
+  club_facility: FacilityRow[];
+  club_ai_profile: AiProfileRow[];
+  club_rivalry: RivalryRow[];
+  club_season: ClubSeasonRow[];
+  club_objective: ObjectiveRow[];
+  club_honour: HonourRow[];
+  club_finance: FinanceRow[];
+  player: PlayerRow[];
+  player_secondary_position: SecondaryPositionRow[];
+  market_youth: MarketYouthRow[];
+  player_attributes: AttributeRow[];
+  player_potential: PotentialRow[];
+  player_state: PlayerStateRow[];
+  player_trait: TraitRow[];
+  player_career_goal: GoalRow[];
+  player_relationship: RelationshipRow[];
+  player_career_event: CareerEventRow[];
+  contract: ContractRow[];
+  staff: StaffRow[];
+  scout_profile: ScoutRow[];
+  manager: ManagerRow[];
+  manager_tenure: TenureRow[];
+  manager_xp_entry: XpEntryRow[];
+  club_tactic: TacticRow[];
+  tactic_familiarity: FamiliarityRow[];
+  training_session: TrainingSessionRow[];
+  competition: CompetitionRow[];
+  competition_season: CompetitionSeasonRow[];
+  competition_entry: CompetitionEntryRow[];
+  final_standing: FinalStandingRow[];
+}
+
+export const WORLD_TABLES = [
+  'country', 'region', 'season', 'country_coefficient', 'league', 'club', 'stadium', 'club_facility', 'club_ai_profile', 'club_rivalry', 'club_season', 'club_objective', 'club_honour', 'club_finance',
+  'player', 'player_secondary_position', 'market_youth', 'player_attributes', 'player_potential', 'player_state', 'player_trait', 'player_career_goal', 'player_relationship', 'player_career_event', 'contract',
+  'staff', 'scout_profile', 'manager', 'manager_tenure', 'manager_xp_entry', 'club_tactic', 'tactic_familiarity', 'training_session', 'competition', 'competition_season', 'competition_entry', 'final_standing',
+] as const satisfies readonly (keyof WorldTables)[];
+
+export const emptyWorld = (): WorldTables => Object.fromEntries(WORLD_TABLES.map((table) => [table, []])) as unknown as WorldTables;

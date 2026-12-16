@@ -1,0 +1,87 @@
+# Testplan
+
+## 1. Wann läuft was
+
+| Stufe | Inhalt | Wann | Dauer |
+|---|---|---|---|
+| Schnell | Formeln, Regeln, Schema, Typen | jeder Push | Sekunden |
+| Saison | Eine Saison, alle Ligen, 3 Seeds | jeder Push ab Etappe 3 | höchstens 3 Minuten |
+| Langzeit | 30 Saisons, 3 Seeds | jede Nacht ab Etappe 3 | im Hintergrund |
+| Release | 50 Saisons, 10 Managertypen, Klicktest im Browser | vor jeder Veröffentlichung | im Hintergrund |
+
+Eine Etappe ist erst fertig, wenn alle Stufen bis dahin grün sind. Jeder gefundene Fehler bekommt zuerst einen Test.
+
+## 2. Bereits automatisiert
+
+| Nr. | Prüfung |
+|---|---|
+| T-01 | Overall-Gewichte ergeben für alle 14 Positionen 100 % |
+| T-02 | Anzahl Ligen und Ligagrössen entsprechen den Entscheidungen |
+| T-03 | Auf- und Absteiger zwischen zwei Ligen gehen immer auf |
+| T-04 | Landespokal: alle Vereine genau einmal im Topf, Freilose nur in Runde 1, genau ein Sieger |
+| T-05 | Datenbank lehnt einen zweiten Pokal im selben Land ab |
+| T-06 | Internationale Plätze gehen für alle 24 Länderranglisten auf |
+| T-07 | 50 Saisons Kalender ohne Terminkollision |
+| T-08 | Gutes Training bremst den Abbau älterer Spieler |
+| T-09 | Skillpunkte: eine Kategorie nach rund zehn Saisons, nie alle |
+| T-10 | Gleicher Seed ergibt dieselbe Zufallsfolge und dieselbe Auslosung |
+| T-11 | Migration bricht bei Fehlern sauber ab, neuere Spielstände werden abgelehnt |
+| T-12 | Datenbank verhindert Doppelverträge, Doppelspiele, doppelte XP und geänderte Resultate |
+| T-13 | Stärkere Fussballnationen haben höhere Anteile an Toptalenten, der Weltschnitt bleibt exakt gleich |
+| T-14 | 100 Saisons lang mindestens 20 neue 18-Jährige, auch wenn Kandidaten fehlen |
+| T-15 | Fünf Welten erfüllen alle Weltregeln, gleicher Seed ergibt exakt dieselbe Welt |
+| T-16 | Ligastärke je Land trifft den Zielwert auf einen Punkt, Alter und Talente liegen im Rahmen |
+| T-17 | Schlusstabellen 2025/26 gehen auf und passen zu den heutigen Ligen |
+| T-18 | Spielstand übersteht Schliessen und Öffnen ohne Unterschied, ein Abbruch hinterlässt keinen halben Stand |
+| T-19 | Klicktest im Browser (`npm run test:browser`), Handy- und Desktopgrösse |
+
+Schon aktiv aus Abschnitt 3: T-20, T-21, T-22, T-23, T-26, T-27, T-29. T-24, T-25 und T-28 brauchen Spiele und Buchungen.
+
+## 3. Weltprüfungen (ab Etappe 2, nach jedem simulierten Tag im Testlauf)
+
+| Nr. | Regel |
+|---|---|
+| T-20 | Jede Liga hat die richtige Anzahl Vereine, jedes Land 8 Reservevereine |
+| T-21 | Jeder Kader hat 22 bis 26 Spieler, mindestens 2 Torhüter, alle Positionsgruppen besetzt |
+| T-22 | Kein Spieler ist doppelt, aktive Spieler haben genau einen Vertrag |
+| T-23 | Künftige Spieler sind vor ihrem Datum nirgends sichtbar |
+| T-24 | Tore der Spieler, Matchresultate und Tabellen stimmen überein |
+| T-25 | Summe aller Buchungen entspricht der Änderung des Kontostands |
+| T-26 | Keine Ansicht enthält das echte Potenzial |
+| T-27 | Kein Name einer Liga, eines Pokals, eines Vereins oder eines bekannten Spielers entspricht einem realen |
+| T-28 | Speichern, schliessen, laden und weiterspielen ergibt dieselbe Welt wie ohne Unterbruch |
+| T-29 | Am 1. Juli jeder Saison stehen mindestens 20 Spieler in `market_youth`, alle 18 Jahre alt und ohne Verein |
+
+## 4. Spielgefühl in Zahlen (ab Etappe 3)
+
+Die Zielwerte sind Startwerte. Änderungen werden in `01-entscheidungen.md` begründet.
+
+| Nr. | Messung | Ziel |
+|---|---|---|
+| T-30 | Tore pro Spiel, 1000 Spiele gleich starker Teams | 2.4 bis 3.0 |
+| T-31 | Heimsiege / Unentschieden / Auswärtssiege bei gleicher Stärke | etwa 42 / 27 / 31 %, je ±4 |
+| T-32 | Sieg des Teams mit 10 Overall mehr | 60 bis 75 % |
+| T-33 | Sieg des klaren Aussenseiters (−10) | 8 bis 18 % |
+| T-34 | Gleiches Team mit Chemie 90 statt 30 | mindestens 6 Punkte mehr pro Saison |
+| T-35 | Verletzte pro Kader im Schnitt | 1 bis 3 |
+| T-36 | Pokalsieger aus einer unteren Liga | kommt vor, unter 15 % |
+| T-37 | Gute Taktik mit schwachem Kader gegen schlechte Taktik mit gutem Kader | beide Reihenfolgen möglich |
+
+## 5. Langzeitwerte (30 Saisons)
+
+| Nr. | Messung | Ziel |
+|---|---|---|
+| T-40 | Ø Overall je Ligastufe | höchstens 3 Punkte Abweichung vom Ziel |
+| T-41 | Spieler mit Overall 90+ gleichzeitig | 1 bis 15 |
+| T-49 | Toptalente je Land in 30 Saisons folgen der Erwartung aus B-06, Rangfolge der ersten fünf Länder ±2 Plätze |
+| T-42 | Aktive Profis | ±5 % der Startwelt |
+| T-43 | Zahlungsunfähige Vereine pro Saison | unter 2 % |
+| T-44 | Löhne im Verhältnis zu Einnahmen | stabil, unter 75 % |
+| T-45 | Verschiedene Meister pro Liga in 30 Saisons | mindestens 5 |
+| T-46 | Längste Arbeitslosigkeit ohne Jobangebot | unter einer Saison |
+| T-47 | Grösse des Spielstands | unter 120 MB |
+| T-48 | Dauer einer Saison | unter 60 s |
+
+## 6. Managertypen für den Release-Test
+
+Zehn automatische Manager spielen je zehn Saisons: je einer pro Skillkategorie, ein ausgewogener, ein passiver und ein absichtlich schlechter. Erwartung: Jede Spezialisierung kann erfolgreich sein, keine gewinnt deutlich häufiger, der schlechte Manager wird entlassen.

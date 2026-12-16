@@ -1,0 +1,217 @@
+# Entscheidungen
+
+Stand: 16. Dezember 2026, Etappe 2. Dieses Dokument löst Widersprüche zwischen den vier Specs auf.
+
+**Rangfolge bei Widersprüchen:** dieses Dokument, dann Balancing Bible, Master-Briefing, Database-Spec, UI-Spec. Ausnahme: Für Bildschirme, Navigation und Taktikoptionen geht die UI-Spec vor.
+
+## 1. Spielregeln und Umfang
+
+| Nr. | Thema | Entscheidung |
+|---|---|---|
+| E-01 | Länder | **Länder heissen wie in Wirklichkeit.** Von dir festgelegt, ersetzt die Platzhalter Albion, Germania, Helvetia, Iberia, Caledonia und Gallia. Ligen haben England, Deutschland, die Schweiz und Spanien. 55 weitere Länder liefern Nationalitäten und Talente. |
+| E-02 | Pokal | **Ein Pokal pro Land, alle Ligen gemischt, nur K.-o.-Spiele, ein Sieger.** Von dir festgelegt, ersetzt «ein Pokal pro Liga» aus Master 4.2 und Bible 17.2. Details in Abschnitt 2. |
+| E-03 | Reservevereine | Pro Land gibt es 8 Vereine unter der letzten Liga. Sie haben volle Kader, spielen aber keine simulierten Spiele. Von dort kommen Aufsteiger, dorthin gehen Absteiger. |
+| E-04 | Abstieg aus der letzten Liga | Steigt der Verein des Spielers in den Reservepool ab, endet sein Vertrag. Er ist arbeitslos und erhält sicher mindestens ein Angebot aus einer unteren Liga. |
+| E-05 | Startverein | Wählbar sind nur Ligen ab Stufe 2. Zugelost wird ein Verein aus dem schwächsten Drittel der Liga. In der Schweiz ist das immer die 2. Liga. |
+| E-06 | Attribute | Es gelten die 28 Attribute der Bible, weil nur sie zu den Overall-Gewichten passen. Die abweichende Liste der Database-Spec entfällt. |
+| E-07 | Positionen | Alle 14 Positionen der Bible mit deutschen Kürzeln. LAV und RAV sind Schienenspieler (3-5-2, 5-3-2). LM und RM haben in der Bible keine Gewichte und nutzen die der Flügelspieler. |
+| E-08 | Potenzialklassen | Es gelten die sechs Klassen der Bible (40-60 bis 95-100). |
+| E-09 | Taktik | Sieben Formationen inklusive 4-1-4-1, sechs Mentalitäten und sechs Spielstile nach UI-Spec. |
+| E-10 | Navigation | Elf Hauptbereiche nach UI-Spec. Die 16 Bereiche des Masters werden Unterseiten: Finanzen und Vereinsentwicklung unter Verein, Pokal und Diamond/Gold League unter Wettbewerbe, Medien unter Inbox, Skilltree und Karriere unter Manager. Der Kalender ist über die Kopfzeile erreichbar. |
+| E-11 | Weiterbildung | Kurse geben XP, sind aber nie Pflicht für eine Skillstufe. Sonst müsste man sich entlassen lassen, um weiterzukommen. |
+| E-12 | Sprache und Währung | Oberfläche auf Deutsch (Schweizer Schreibweise), Code auf Englisch. Währung ist CHF. |
+| E-13 | Nationalteams | Nicht im MVP. Das Ereignis «Spieler wird Nationalspieler» wirkt nur auf Reputation und Moral. |
+| E-14 | Zusätzliche Spieler | 100 vereinslose ab 2026. 50 weitere werden bei Spielstart erzeugt und erscheinen zwischen Sommer 2028 und Sommer 2029. |
+| E-15 | Langzeittest | Die strengste Vorgabe gilt: 30 Saisons ohne Strukturfehler, vor einem Release 50. |
+| E-16 | Erfundene Namen | Ligen, Pokale, internationale Wettbewerbe, Vereine, Stadien, Logos und Spieler sind immer erfunden. Reale Regionen wie Bern oder Bayern sind erlaubt. Zufällige Treffer mit realen Vereinen oder bekannten Spielern werden beim Erzeugen aussortiert. |
+| E-17 | Ligen pro Land | **England 4, Deutschland 3, Spanien 3, Schweiz 2.** Spanien und Schweiz von dir festgelegt. Das reale Vorbild der 3. spanischen Liga hat 40 Vereine in zwei Gruppen. Im Spiel ist es eine Liga mit 20 Vereinen, also der Grösse einer Gruppe. |
+| E-18 | Neue 18-Jährige | **Vor jeder Saison kommen am 1. Juli mindestens 20 neue 18-Jährige ohne Verein auf den Markt**, auch vor der ersten. Von dir festgelegt. Details in Abschnitt 2. |
+| E-19 | Ligastärke nach Land | Die Ligen starten verschieden stark, England und Spanien vorn, die Schweiz schwächer. Werte in Abschnitt 2. |
+
+## 2. Wettbewerbe
+
+### Landespokal
+
+| Land | Vereine | Runden | Freilose in Runde 1 | Spiele |
+|---|---|---|---|---|
+| England | 92 | 7 | 36 | 91 |
+| Deutschland | 56 | 6 | 8 | 55 |
+| Schweiz | 22 | 5 | 10 | 21 |
+| Spanien | 62 | 6 | 2 | 61 |
+
+- Alle Ligavereine nehmen teil, die Reservevereine nicht.
+- Freilose braucht es, damit ab Runde 2 eine Zweierpotenz übrig bleibt. Sie gehen an die bestplatzierten Vereine des Landes. Danach gibt es keine mehr.
+- Jede Runde wird frei gelost, ohne Setzliste. Der unterklassige Verein hat Heimrecht, der Final findet auf neutralem Platz statt.
+- Bei Gleichstand folgen Verlängerung und Elfmeterschiessen.
+- Der Sieger erhält Titel, Preisgeld, Reputation und einen Platz in der Gold League. Ist er schon international qualifiziert, rückt der nächste Verein der Ligatabelle nach.
+
+### Ligaformate
+
+Vorbild sind die realen Formate 2026/27. Änderungen sind in `packages/config/src/competition.ts` möglich.
+
+| Liga | Vereine | Spieltage | Aufstieg direkt | Playoff um Aufstieg | Abstieg direkt |
+|---|---|---|---|---|---|
+| England 1 | 20 | 38 | – | – | 3 |
+| England 2 | 24 | 46 | 2 | Plätze 3-8 | 3 |
+| England 3 | 24 | 46 | 2 | Plätze 3-6 | 4 |
+| England 4 | 24 | 46 | 3 | Plätze 4-7 | 2 |
+| Deutschland 1 | 18 | 34 | – | – | 2, Platz 16 in die Relegation |
+| Deutschland 2 | 18 | 34 | 2 | Platz 3 gegen Platz 16 oben | 2, Platz 16 in die Relegation |
+| Deutschland 3 | 20 | 38 | 2 | Platz 3 gegen Platz 16 oben | 4 |
+| Schweiz 1 | 12 | 33 + 5 | – | – | 1, Platz 11 in die Barrage |
+| Schweiz 2 | 10 | 36 | 1 | Platz 2 gegen Platz 11 oben | 1 |
+| Spanien 1 | 20 | 38 | – | – | 3 |
+| Spanien 2 | 22 | 42 | 2 | Plätze 3-6 | 4 |
+| Spanien 3 | 20 | 38 | 2 | Plätze 3-6, zwei Aufsteiger | 4 |
+
+Die höchste Schweizer Liga spielt drei Runden und teilt sich nach 33 Spieltagen in zwei Sechsergruppen, die Punkte bleiben. Bei sechs Playoff-Teilnehmern (England 2) haben die Plätze 3 und 4 in der ersten Runde frei. In Spanien 3 gibt es keinen Playoff-Final, beide Halbfinalsieger steigen auf. So kommen wie beim Vorbild vier Vereine hoch.
+
+### Ligastärke zum Start
+
+Mittlerer Overall der Kader. Vereine weichen um bis zu etwa 5 Punkte ab. Alle Namen sind erfunden.
+
+| Land | 1. Liga | 2. Liga | 3. Liga | 4. Liga | Reserve |
+|---|---|---|---|---|---|
+| England | Crown League 71 | Castle League 63 | Anchor League 57 | Lantern League 52 | 47 |
+| Spanien | Liga Sol 70 | Liga Luna 61 | Liga Estrella 55 | – | 49 |
+| Deutschland | Eichenliga 69 | Buchenliga 62 | Lindenliga 56 | – | 50 |
+| Schweiz | Gipfelliga 62 | Talliga 55 | – | – | 48 |
+
+Über alle Länder bleibt der Schnitt der ersten Ligen bei den 68 bis 69 aus der Bible. Pokale: Crown Shield, Copa de las Torres, Goldener Kranz, Gipfelcup.
+
+### Diamond League und Gold League
+
+Beide haben 16 Teams in vier Gruppen mit Hin- und Rückspiel. Die ersten zwei jeder Gruppe erreichen den Viertelfinal. Zwei Teams je Wettbewerb kommen aus einer Qualifikation mit vier Vereinen. Die Verlierer der Diamond-Qualifikation spielen in der Gold League.
+
+| Rang im Länderkoeffizienten | Diamond direkt | Diamond-Quali | Gold: Pokalsieger | Gold direkt | Gold-Quali |
+|---|---|---|---|---|---|
+| 1 | 5 | 0 | 1 | 3 | 1 |
+| 2 | 4 | 1 | 1 | 3 | 1 |
+| 3 | 4 | 1 | 1 | 2 | 1 |
+| 4 | 1 | 2 | 1 | 0 | 1 |
+
+Höchstens die Hälfte einer ersten Liga spielt international. Überschüssige Plätze gehen an das nächste Land mit freier Kapazität. Geprüft für alle 24 möglichen Ranglisten. Für die erste Saison kommen die Teilnehmer aus der erzeugten Vorgeschichte.
+
+### Neue 18-Jährige vor jeder Saison
+
+- Am 1. Juli kommen 20 bis 35 neue 18-Jährige ohne Verein auf den freien Markt. Alle sind ohne Scouting sichtbar, ihr Potenzial bleibt verborgen.
+- Rund zwei Drittel sind zufällige Auslandstalente, ein Drittel die stärksten Akademie-Abgänge ohne Profivertrag.
+- Fehlen Kandidaten, erzeugt das Spiel die restlichen neu. Das Minimum gilt also immer. Jeder Spieler zählt nur einmal.
+- Vor der ersten Saison gehören sie zu den 100 Vereinslosen aus E-14. Die 50 künftigen Spieler zählen nicht dazu.
+- Im Modell sind es im Schnitt 28 pro Saison. Davon haben 5 Potenzial über 60 und etwa jede zweite Saison einer Potenzial über 80. Nur mit Akademie-Abgängen wäre fast kein Talent dabei, weil die Vereine ihre besten Jugendlichen behalten.
+
+## 3. Korrekturen an der Balancing Bible
+
+Format nach Bible Kapitel 24. Nachrechnen: `npm run calibrate:career` und `npm run calibrate:population`.
+
+### B-01 Skillpunkte
+- **Ursprünglich:** XP bis zum nächsten Level = 100 × Level^1.35. Je ein Punkt für Level 2 bis 4, danach alle zwei Level einer.
+- **Problem:** Ein solider Manager (rund 730 XP pro Saison) hat nach 10 Saisons 5 Punkte, nach 50 Saisons 10. Eine Kategorie kostet 15.
+- **Neu:** 25 × Level^1.35 und ein Punkt pro Level.
+- **Auswirkung:** Skillwirkungen müssen für schnelleres Freischalten moderat bleiben. XP-Belohnungen bleiben unverändert.
+- **Ergebnis:**
+
+| Manager | nach 1 Saison | 10 | 30 | 50 |
+|---|---|---|---|---|
+| schwach | 4 | 13 | 21 | 27 |
+| solide | 5 | 15 | 25 | 31 |
+| stark | 6 | 18 | 29 | 36 |
+
+Alle sieben Kategorien kosten 105 Punkte. Spezialisierung bleibt also nötig.
+
+### B-02 Alterung
+- **Ursprünglich:** Entwicklung = Altersfaktor × Training × Spielzeit × Moral × Professionalität, mit negativem Altersfaktor ab 34.
+- **Problem:** Gutes Training und hohe Moral vergrössern den negativen Wert. Die besttrainierten Älteren würden am schnellsten abbauen.
+- **Neu:** Wachstum und Abbau sind getrennt. Beim Abbau wird durch Training × Professionalität geteilt, begrenzt auf 0.7 bis 1.3. Physische Werte altern drei Jahre früher, mentale und Torhüterwerte drei Jahre später.
+- **Auswirkung:** Trainingszentrum und Trainerstab lohnen sich auch für ältere Kader.
+- **Ergebnis:** Durch Tests abgesichert. Im Modell liegt der Höhepunkt bei 28 bis 30 Jahren.
+
+### B-03 Potenzialverteilung
+- **Ursprünglich:** 40 / 28 / 18 / 9 / 4 / 1 Prozent.
+- **Problem:** Im Modell stehen langfristig 1284 Profis mit Potenzial 90+ in der Welt, und die erste Liga steigt auf Ø 82 statt 68.
+- **Neu, weltweit pro Jugendjahrgang:** 80 / 14.5 / 4.05 / 1.02 / 0.39 / 0.04 Prozent, pro Land verschoben nach B-06. Viele schwache Jugendliche werden nie Profi, deshalb sieht die Verteilung unter Profis besser aus.
+- **Auswirkung:** Marktwerte, Scouting und Akademie-Investitionen werden auf seltene Toptalente ausgelegt.
+- **Ergebnis** (264 Vereine, 3 Seeds, Jahre 31 bis 60):
+
+| Grösse | Bible | neu | Ziel |
+|---|---|---|---|
+| Ø Overall Stufe 1 / 2 / 3 / 4 / Reserve | 82 / 74 / 69 / 64 / 57 | 69 / 60 / 56 / 53 / 48 | 68 / 62 / 56 / 51 / 46 |
+| Profis mit Overall 90+ | 69 | 2 bis 3 (höchstens 7) | selten |
+| Profis mit Potenzial 90+ | 1284 | 109 | selten |
+
+### B-04 Jugendspieler
+- **Ursprünglich:** Je nach Akademie 2 bis 10 neue Jugendspieler pro Verein und Saison.
+- **Problem:** Das sind rund 1'000 pro Saison, gebraucht werden rund 300.
+- **Neu:** Die Anzahl bleibt. Mit 18 entscheidet der Verein über einen Profivertrag. Wer keinen erhält, kommt auf den Markt (E-18) oder verlässt den Profifussball.
+- **Auswirkung:** Zusammen mit den Auslandstalenten (B-06) bleibt die Zahl der Profis stabil, ohne dass die Akademie an Reiz verliert.
+- **Ergebnis:** Im Modell über 60 Saisons stabil.
+
+### B-05 Doppelte Wirkungen im Match
+- **Ursprünglich:** Chemie zählt mit 4 % in der Teamstärke (14.2) und nochmals als Modifikator von -5 bis +4 % (7.7). Moral zählt in der Teamstärke und pro Spieler. Der Positionsmalus steht als Abzug (2.4) und als Faktor (14.3).
+- **Problem:** Dieselbe Ursache wirkt zweimal und lässt sich nicht sauber einstellen.
+- **Neu:** Teamstärke = Startelf 89 % und Bank 11 %, dann × Chemie × Eingespieltheit × Heimvorteil. Moral wirkt nur pro Spieler. Positionsfaktor = (Overall − Malus) / Overall, mindestens 0.75. Der Chemie-Effekt verläuft fliessend statt in Stufen.
+- **Auswirkung:** Match Engine und Chemistry Engine haben je eine klare Stellschraube.
+- **Ergebnis:** Offen. Wird in Etappe 3 mit der Match Engine gemessen (Testplan T-31 bis T-34).
+
+### B-06 Herkunft der Talente
+- **Ursprünglich:** Dieselbe Potenzialverteilung für alle Länder.
+- **Wunsch:** Je besser ein Land in Wirklichkeit im Fussball ist, desto mehr gute Talente kommen von dort.
+- **Neu:** Jedes der 59 Länder hat einen Talentindex von 0 bis 1.
+  - 65 % kommen aus den Punkten der FIFA-Weltrangliste vom 7. Oktober 2026.
+  - 35 % kommen aus der Breite des Spielerpools, Stufe 1 bis 5. Das ist meine Einschätzung, keine offizielle Zahl. Ohne sie wäre die Schweiz gleich stark wie Deutschland, weil beide fast gleich viele Punkte haben.
+- **Wirkung:** Je höher der Index, desto mehr Spieler in den oberen Potenzialklassen. Am stärksten wirkt er bei Generationstalenten. Kein Land ist ausgeschlossen. Der Weltschnitt aus B-03 bleibt exakt gleich.
+- **Zwei Wege:** Akademien bilden zu 75 % eigene Landsleute aus. Dazu kommen pro Saison 400 Auslandstalente aus Ländern ohne Liga im Spiel. Sie sind nur über Scouting in ihrer Region zu finden, ausser sie kommen mit 18 auf den Markt (E-18). Ohne diesen Weg kämen aus Ländern wie Brasilien nur wenige Talente, weil dort keine Vereine im Spiel sind.
+- **Auswirkung:** Scouting-Regionen haben jetzt echten Inhalt. Zu den sechs Regionen kommt Nord- und Mittelamerika dazu, sonst hätten Mexiko und die USA keinen Platz.
+- **Ergebnis,** erwartete neue Talente in zehn Saisons:
+
+| Land | Potenzial 81+ | davon 90+ |
+|---|---|---|
+| England | 41 | 12 |
+| Spanien | 34 | 10 |
+| Argentinien | 22 | 8 |
+| Frankreich | 21 | 7 |
+| Deutschland | 18 | 5 |
+| Brasilien | 13 | 4 |
+| Italien | 10 | 3 |
+| Portugal | 7 | 2 |
+| Niederlande | 6 | 2 |
+| Schweiz | 4 | 1 |
+
+England liegt vor Spanien, weil es im Spiel 30 Ligavereine mehr hat. Pro Jugendspieler ist Spanien stärker. Alle Werte stehen in `packages/config/src/nations.ts`. Die Länderstärke bleibt während einer Karriere fest.
+
+### B-07 Talente in der Startwelt
+- **Problem:** Das Potenzial eines 24-Jährigen mit Overall 60 lässt sich nicht frei würfeln, sonst passt es nicht zu Entwicklung und Alter.
+- **Neu:** Das Potenzial wird aus Alter und heutiger Stärke zurückgerechnet und gestreut. 4 % der Profis bis 23 Jahre sind verborgene Juwelen mit Potenzial 84 bis 97, in jeder Liga. Einzelne Stars der ersten Ligen stehen klar über ihrem Kader.
+- **Ergebnis:** 84 bis 92 Profis mit Potenzial 90+ zum Start, im langfristigen Modell sind es rund 100. Ein Test hält die Zahl zwischen 50 und 150.
+
+## 4. Technik
+
+| Nr. | Thema | Entscheidung |
+|---|---|---|
+| E-20 | Speicherort | Ein Spielstand ist eine SQLite-Datei im Browser. Supabase speichert später nur Login und Sicherungskopien. Begründung in `02-architektur.md`. |
+| E-21 | Tabellenstände | Laufende Tabellen werden immer aus Resultaten berechnet. Nur Schlusstabellen werden gespeichert. |
+| E-22 | Matchdetails | Ereignisse und Einzelstatistiken nur für Spiele des eigenen Vereins dauerhaft. Für alle anderen bleiben Resultat und Saisonstatistik. |
+| E-23 | KI-Trainer | Sie stehen in derselben Tabelle wie der Spieler. So funktionieren Entlassungen und offene Stellen für alle gleich. |
+| E-24 | Namenslisten | Sie liegen als Datei im Code statt in jedem Spielstand. |
+
+## 5. Noch offen
+
+| Frage | Wann nötig |
+|---|---|
+| Name des Spiels. «Football Manager» ist der Name eines bekannten Spiels und wohl als Marke geschützt. Die App heisst vorläufig «Fussballmanager». | vor der Veröffentlichung |
+| Einfluss von Region und Akademie auf neue Jahrgänge. Bisher verteilt die Akademiestufe nur, wer im Land die besseren Talente bekommt. | Etappe 3 |
+| Wirtschaftswerte: TV-Gelder, Sponsoring, Preisgelder, Gehälter. Die Specs nennen nur Arten, keine Beträge. Löhne und Startkonten haben seit Etappe 2 vorläufige Werte. | Etappe 5 |
+| Verletzungs- und Ereigniswahrscheinlichkeiten. Die Specs nennen nur Typen und grobe Häufigkeit. | Etappen 3 und 7 |
+| Wirkung der Skillstufen ausser Taktik und Scouting. | Etappe 6 |
+| Altersverteilung: Das Modell hat mehr 20- bis 23-Jährige und weniger 24- bis 27-Jährige als die Bible. | Etappe 3 |
+
+Ich lege dafür jeweils Startwerte fest, begründe sie hier und teste sie.
+
+## Quellen
+
+- [2026-27 English Football League](https://en.wikipedia.org/wiki/2026%E2%80%9327_English_Football_League), [Championship-Playoffs mit sechs Teams](https://www.skysports.com/football/news/12040/13515549/championship-play-offs-efl-confirms-expansion-from-four-to-six-teams-from-2026-27-season-onwards), [League Two](https://ontourfootball.com/news/league-two-promotion-and-relegation-explained-the-play-off-rules-and-the-road-from-the-national-league)
+- [3. Liga, Auf- und Abstieg](https://ran.joyn.de/sports/fussball/3-liga/tabelle), [vier Absteiger](https://www.zdfheute.de/sport/fussball-regionalliga-aufstiegsreform-protest-100.html)
+- [Super-League-Modus](https://www.blick.ch/sport/fussball/superleague/modus-super-league-2024-25-kampf-um-championship-group-tobt-id18626693.html), [Super League 2026-27](https://en.wikipedia.org/wiki/2026%E2%80%9327_Swiss_Super_League)
+- [Aufstiegs-Playoff in Spanien](https://www.laliga.com/es-GB/noticias/quienes-juegan-el-play-off-de-ascenso), [vier Absteiger](https://www.laliga.com/es-NL/noticias/descensos-de-segunda-division), [3. Liga mit zwei Zwanzigergruppen](https://rfef.es/es/noticias/aprobados-los-grupos-de-primera-federacion-para-la-temporada-202627)
+- [FIFA-Weltrangliste vom 7. Oktober 2026](https://scores24.live/en/articles/blog/fifa-world-ranking), vollständige Liste bei einem Drittanbieter
+- Die Formate der obersten Ligen in England, Deutschland und Spanien sowie der 2. Bundesliga stammen aus Allgemeinwissen und dem Briefing.
