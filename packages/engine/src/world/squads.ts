@@ -1,6 +1,7 @@
-import { COUNTRIES, developmentConfig, NATIONS, nationConfig, playerConfig, worldConfig, type CountryKey, type NationConfig, type Position, type PotentialClass } from '@fm/config';
+import { COUNTRIES, developmentConfig, NATIONS, nationConfig, playerConfig, worldConfig, type CountryKey, type LeagueConfig, type NationConfig, type Position, type PotentialClass } from '@fm/config';
 import { createRng, type Rng } from '../core/rng.ts';
 import { roundMoney, typicalWage } from '../market/valuation.ts';
+import { squadRoles } from '../squad/planning.ts';
 import { countryIdOf, type ClubDraft } from './clubs.ts';
 import { selectMarketYouth, type MarketYouthCandidate } from './market-youth.ts';
 import type { WorldTables } from './model.ts';
@@ -29,8 +30,21 @@ const ageOffset = (age: number): number => worldConfig.ageOffset.find((o) => age
 
 /** Nationalität passend zum Potenzial: unter Ausländern sind Toptalente häufiger aus starken Fussballnationen. */
 function drawNation(home: CountryKey, domesticShare: number, potentialClass: PotentialClass, rng: Rng): NationConfig {
-  if (rng.chance(domesticShare)) return nationByKey.get(home)!;
+  // Auch Einheimische: in starken Nationen sind Toptalente häufiger, in kleinen seltener.
+  const strength = homeStrength(home, potentialClass);
+  if (rng.chance((domesticShare * strength) / (domesticShare * strength + 1 - domesticShare))) return nationByKey.get(home)!;
   return pickWeighted(foreignWeights(home, potentialClass), rng);
+}
+const strengthCache = new Map<string, number>();
+/** Anteil eines Landes an einer Potenzialklasse im Vergleich zum Weltschnitt. */
+function homeStrength(home: CountryKey, potentialClass: PotentialClass): number {
+  const key = `${home}:${potentialClass}`;
+  const cached = strengthCache.get(key);
+  if (cached !== undefined) return cached;
+  const group = talentGroups().find((g) => g.origin === 'academy' && g.nation.key === home)!;
+  const strength = group.shares[potentialClass] / playerConfig.youthPotentialShare[potentialClass];
+  strengthCache.set(key, strength);
+  return strength;
 }
 const foreignCache = new Map<string, Map<NationConfig, number>>();
 function foreignWeights(home: CountryKey, potentialClass: PotentialClass): Map<NationConfig, number> {
@@ -119,15 +133,9 @@ function addCareer(world: WorldTables, playerId: number, age: number, since: num
 }
 
 function assignRoles(world: WorldTables, members: readonly { playerId: number; overall: number; age: number }[]): void {
-  const contracts = new Map(world.contract.slice(-members.length).map((c) => [c.playerId, c]));
   const leadership = new Map(world.player_attributes.slice(-members.length).map((a) => [a.playerId, a.leadership]));
-  const ranked = [...members].sort((a, b) => b.overall - a.overall || a.playerId - b.playerId);
-  ranked.forEach((m, i) => {
-    contracts.get(m.playerId)!.squadRole = m.age <= 20 && i >= 11 ? 'talent' : i < 11 ? 'regular' : i < 17 ? 'rotation' : 'backup';
-  });
-  const leaders = ranked.slice(0, 15).filter((m) => m.age >= 24).sort((a, b) => leadership.get(b.playerId)! + b.age - (leadership.get(a.playerId)! + a.age) || a.playerId - b.playerId);
-  (leaders[0] ?? ranked[0]!) && (contracts.get((leaders[0] ?? ranked[0]!).playerId)!.squadRole = 'team_leader');
-  for (const m of leaders.slice(1, 4)) contracts.get(m.playerId)!.squadRole = 'leader';
+  const roles = squadRoles(members.map((m) => ({ ...m, leadership: leadership.get(m.playerId)! })));
+  for (const contract of world.contract.slice(-members.length)) contract.squadRole = roles.get(contract.playerId)!;
 }
 
 /** Nur Paare derselben Positionsgruppe und einige zufällige, gespeichert wird nur, was nicht neutral ist (Bible 7.3-7.4). */
@@ -149,35 +157,83 @@ function createRelationships(world: WorldTables, members: readonly { playerId: n
   }
 }
 
-/** Akademien (16 und 17 Jahre). Bessere Akademien bekommen eher die besseren Talente, der Landesschnitt bleibt gleich. */
-export function createAcademies(ctx: SquadContext, drafts: readonly ClubDraft[]): void {
-  const { world, startYear } = ctx;
-  const today = `${startYear}-07-01`;
+export type AcademyClub = Pick<ClubDraft, 'clubId' | 'country' | 'regionId' | 'youthLevel'>;
+
+/** Akademien zum Start (16 und 17 Jahre). */
+export function createAcademies(ctx: SquadContext, clubs: readonly AcademyClub[]): void {
+  for (const country of COUNTRIES) for (const age of [16, 17]) createAcademyYear(ctx, clubs.filter((c) => c.country === country), country, ctx.startYear, age);
+}
+
+/**
+ * Ein Jugendjahrgang eines Landes. Bessere Akademien und talentreiche Regionen bekommen eher die besseren Talente,
+ * der Landesschnitt bleibt gleich. `year` ist das Jahr, in dem der Jahrgang das Alter `age` hat.
+ */
+export function createAcademyYear(ctx: SquadContext, clubs: readonly AcademyClub[], country: CountryKey, year: number, age: number): void {
+  const { world } = ctx;
+  const today = `${year}-07-01`;
+  const cohort = year - (age - developmentConfig.youthIntakeAge);
+  const rng = createRng(ctx.seed, 'academy', country, cohort);
   const shares = new Map(talentGroups().map((g) => [`${g.origin}:${g.nation.key}`, g.shares]));
-  for (const country of COUNTRIES) {
-    const nationalities = academyNationalities(country);
-    const clubs = drafts.filter((d) => d.country === country);
-    for (const age of [16, 17]) {
-      const rng = createRng(ctx.seed, 'academy', country, startYear - (age - 16));
-      const places = clubs.flatMap((club) => {
-        const band = developmentConfig.youthIntake.find((b) => club.youthLevel <= b.maxLevel)!;
-        return Array.from({ length: rng.int(band.min, band.max) }, () => ({ club, rank: club.youthLevel + rng.normal() * 3 }));
-      }).sort((a, b) => b.rank - a.rank);
-      const talents = places.map(() => {
-        const nation = nationByKey.get(pickWeighted(nationalities, rng))!;
-        const potential = drawPotential(shares.get(`academy:${nation.key}`)!, rng);
-        return { nation, potential, rank: potential + rng.normal() * 10 };
-      }).sort((a, b) => b.rank - a.rank);
-      talents.forEach((talent, i) => {
-        const { club } = places[i]!;
-        ctx.players.create({
-          nation: talent.nation, nationId: countryIdOf(world, talent.nation.key), regionId: talent.nation.key === country ? club.regionId : regionOf(world, talent.nation.key, rng), age, position: pickWeighted(POSITION_MIX, rng),
-          overall: expectedOverall(talent.potential, age, rng), potential: talent.potential, careerStatus: 'youth', youthClubId: club.clubId, appearsOn: today, ageOn: today,
-          generationKey: `youth:${startYear - (age - 16)}:${country}:${i}`, contractMonths: 0,
-        }, rng);
-      });
-    }
-  }
+  const nationalities = academyNationalities(country);
+  const regional = new Map(world.region.map((r) => [r.regionId, (r.youthTalentFactor - 1) * worldConfig.academyRegionWeight]));
+  const places = [...clubs].sort((a, b) => a.clubId - b.clubId).flatMap((club) => {
+    const band = developmentConfig.youthIntake.find((b) => club.youthLevel <= b.maxLevel)!;
+    return Array.from({ length: rng.int(band.min, band.max) }, () => ({ club, rank: club.youthLevel + regional.get(club.regionId)! + rng.normal() * 3 }));
+  }).sort((a, b) => b.rank - a.rank);
+  const talents = places.map(() => {
+    const nation = nationByKey.get(pickWeighted(nationalities, rng))!;
+    const potential = drawPotential(shares.get(`academy:${nation.key}`)!, rng);
+    return { nation, potential, rank: potential + rng.normal() * 10 };
+  }).sort((a, b) => b.rank - a.rank);
+  talents.forEach((talent, i) => {
+    const { club } = places[i]!;
+    ctx.players.create({
+      nation: talent.nation, nationId: countryIdOf(world, talent.nation.key), regionId: talent.nation.key === country ? club.regionId : regionOf(world, talent.nation.key, rng), age, position: pickWeighted(POSITION_MIX, rng),
+      overall: expectedOverall(talent.potential, age, rng), potential: talent.potential, careerStatus: 'youth', youthClubId: club.clubId, appearsOn: today, ageOn: today,
+      generationKey: `youth:${cohort}:${country}:${i}`, contractMonths: 0,
+    }, rng);
+  });
+}
+
+/** Neue Auslandstalente eines Jahres, alle 16 Jahre alt. */
+export function createAbroadYear(ctx: SquadContext, year: number): void {
+  const rng = createRng(ctx.seed, 'abroad', year);
+  const create = outsiderFactory(ctx, year, rng);
+  const nations = abroadNationalities();
+  for (let i = 0; i < nationConfig.abroad.playersPerSeason; i++) create('abroad', pickWeighted(nations, rng), developmentConfig.youthIntakeAge, 'abroad', `abroad:${year}:${i}`);
+}
+
+/** Füllt den Markt auf, falls weniger als 20 neue 18-Jährige da sind (E-18). Gibt die neuen IDs zurück. */
+export function createMissingMarketYouth(ctx: SquadContext, year: number, count: number): number[] {
+  const rng = createRng(ctx.seed, 'market-missing', year);
+  const create = outsiderFactory(ctx, year, rng);
+  const nations = abroadNationalities();
+  return Array.from({ length: count }, (_, i) => create('abroad', pickWeighted(nations, rng), playerConfig.marketYouth.age, 'free_agent', `market:${year}:${i}`));
+}
+
+/** Nachrücker, wenn ein Verein sonst keinen vollständigen Kader hätte. */
+export function createStopgap(ctx: SquadContext, year: number, country: CountryKey, position: Position, level: number, index: number): number {
+  const rng = createRng(ctx.seed, 'stopgap', year, index);
+  const today = `${year}-07-01`;
+  const overall = clamp(level - 8 + rng.normal() * 2, 25, 70);
+  const age = rng.int(20, 27);
+  return ctx.players.create({
+    nation: nationByKey.get(country)!, nationId: countryIdOf(ctx.world, country), regionId: regionOf(ctx.world, country, rng), age, position, overall, potential: plausiblePotential(overall, age, rng), careerStatus: 'free_agent', youthClubId: null,
+    appearsOn: today, ageOn: today, generationKey: `stopgap:${year}:${index}`, contractMonths: 0,
+  }, rng);
+}
+
+type CreateOutsider = (origin: TalentOrigin, nationKey: string, age: number, status: 'abroad' | 'free_agent' | 'future', key: string, date?: string, potential?: number, overall?: number) => number;
+
+function outsiderFactory(ctx: SquadContext, year: number, rng: Rng): CreateOutsider {
+  const shares = new Map(talentGroups().map((g) => [`${g.origin}:${g.nation.key}`, g.shares]));
+  return (origin, nationKey, age, status, key, date = `${year}-07-01`, potential = drawPotential(shares.get(`${origin}:${nationKey}`)!, rng), overall = expectedOverall(potential, age, rng)) => {
+    const nation = nationByKey.get(nationKey)!;
+    return ctx.players.create({
+      nation, nationId: countryIdOf(ctx.world, nationKey), regionId: regionOf(ctx.world, nationKey, rng), age, position: pickWeighted(POSITION_MIX, rng), overall, potential, careerStatus: status, youthClubId: null,
+      appearsOn: date, ageOn: date, generationKey: key, contractMonths: 0,
+    }, rng);
+  };
 }
 
 /** Auslandstalente, Vereinslose inklusive der neuen 18-Jährigen (E-18) und die 50 künftigen Spieler (E-14). */
@@ -187,13 +243,7 @@ export function createOutsidePlayers(ctx: SquadContext): void {
   const shares = new Map(talentGroups().map((g) => [`${g.origin}:${g.nation.key}`, g.shares]));
   const rng = createRng(ctx.seed, 'outside', startYear);
   const abroad = abroadNationalities();
-  const create = (origin: TalentOrigin, nationKey: string, age: number, status: 'abroad' | 'free_agent' | 'future', key: string, date = today, potential = drawPotential(shares.get(`${origin}:${nationKey}`)!, rng), overall = expectedOverall(potential, age, rng)): number => {
-    const nation = nationByKey.get(nationKey)!;
-    return ctx.players.create({
-      nation, nationId: countryIdOf(world, nationKey), regionId: regionOf(world, nationKey, rng), age, position: pickWeighted(POSITION_MIX, rng), overall, potential, careerStatus: status, youthClubId: null,
-      appearsOn: date, ageOn: date, generationKey: key, contractMonths: 0,
-    }, rng);
-  };
+  const create = outsiderFactory(ctx, startYear, rng);
 
   for (const age of [16, 17]) {
     for (let i = 0; i < nationConfig.abroad.playersPerSeason; i++) create('abroad', pickWeighted(abroad, rng), age, 'abroad', `abroad:${startYear - (age - 16)}:${i}`);
@@ -297,18 +347,23 @@ export function createClubSeason(world: WorldTables, drafts: readonly ClubDraft[
     world.tactic_familiarity.push({ clubId: draft.clubId, formation: club.preferredFormation, value: rng.int(45, 70) });
     if (!draft.league) continue;
 
-    const league = draft.league;
-    const peers = [...byLeague.get(league.key)!].sort((a, b) => b.strength - a.strength);
-    const rank = peers.indexOf(draft) + 1;
-    const upPlaces = league.directPromotion + (league.playoff?.places.length ?? 0);
-    const safe = league.clubs - league.directRelegation - (league.relegationPlayoffPlace ? 1 : 0);
-    const add = (type: string, targetValue: number, importance: number): void => void world.club_objective.push({ objectiveId: ++objectiveId, clubId: draft.clubId, seasonId: startYear, type, targetValue, importance, status: 'open' });
-    if (rank <= 2) add(league.tier === 1 ? 'win_league' : 'promotion', league.tier === 1 ? 1 : league.directPromotion, 5);
-    else if (rank <= Math.max(upPlaces, Math.round(league.clubs * 0.3))) add(league.tier === 1 ? 'international' : 'promotion_race', league.tier === 1 ? Math.round(league.clubs * 0.35) : upPlaces, 4);
-    else if (rank <= league.clubs * 0.65) add('top_half', Math.round(league.clubs / 2), 3);
-    else add('avoid_relegation', safe, 5);
-    add('cup_round', league.tier === 1 ? 4 : league.tier === 2 ? 3 : 2, 2);
-    add('wage_budget', world.club_finance.find((f) => f.clubId === draft.clubId)!.wageBudget, 2);
+    const peers = [...byLeague.get(draft.league.key)!].sort((a, b) => b.strength - a.strength);
+    for (const objective of seasonObjectives(draft.league, peers.indexOf(draft) + 1, world.club_finance.find((f) => f.clubId === draft.clubId)!.wageBudget)) {
+      world.club_objective.push({ objectiveId: ++objectiveId, clubId: draft.clubId, seasonId: startYear, ...objective, status: 'open' });
+    }
   }
 }
 
+
+/** Was der Vorstand erwartet. `rank` ist der Platz des Kaders im Stärkevergleich der Liga. */
+export function seasonObjectives(league: LeagueConfig, rank: number, wageBudget: number): { type: string; targetValue: number; importance: number }[] {
+  const upPlaces = league.directPromotion + (league.playoff?.places.length ?? 0);
+  const safe = league.clubs - league.directRelegation - (league.relegationPlayoffPlace ? 1 : 0);
+  const first = league.tier === 1;
+  const main =
+    rank <= 2 ? { type: first ? 'win_league' : 'promotion', targetValue: first ? 1 : league.directPromotion, importance: 5 }
+    : rank <= Math.max(upPlaces, Math.round(league.clubs * 0.3)) ? { type: first ? 'international' : 'promotion_race', targetValue: first ? Math.round(league.clubs * 0.35) : upPlaces, importance: 4 }
+    : rank <= league.clubs * 0.65 ? { type: 'top_half', targetValue: Math.round(league.clubs / 2), importance: 3 }
+    : { type: 'avoid_relegation', targetValue: safe, importance: 5 };
+  return [main, { type: 'cup_round', targetValue: first ? 4 : league.tier === 2 ? 3 : 2, importance: 2 }, { type: 'wage_budget', targetValue: wageBudget, importance: 2 }];
+}

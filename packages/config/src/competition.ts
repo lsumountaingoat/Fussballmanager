@@ -109,4 +109,6 @@ export const calendarConfig = {
   /** Englische Wochen für Ligen, die mehr Spieltage als Wochenenden haben. */
   leagueMidweeks: [6, 10, 11, 15, 16, 20, 26, 28, 29, 31, 33, 35],
   playoffWindow: { from: '06-03', to: '06-20' },
+  /** Aufstiegsspiele und Relegation, alle im Juni. */
+  playoffDates: { preliminary: '06-04', interTier: ['06-05', '06-09'], semifinal: ['06-07', '06-11'], final: '06-15' },
 } as const;

@@ -18,14 +18,41 @@ export function insertRows(db: SqlDriver, table: string, rows: readonly object[]
   for (const row of rows) db.run(sql, keys.map((key) => (row as Record<string, SqlValue>)[key]!));
 }
 
-/** Liest eine ganze Tabelle, sortiert nach Primärschlüssel, damit die Reihenfolge nie vom Zufall abhängt. */
-export function readRows<T>(db: SqlDriver, table: string): T[] {
+/** Spalten des Primärschlüssels in Reihenfolge, als Feldnamen. */
+function primaryKeyOf(db: SqlDriver, table: string): string[] {
+  return db.all(`PRAGMA table_info(${table})`).filter((c) => Number(c['pk']) > 0).sort((a, b) => Number(a['pk']) - Number(b['pk'])).map((c) => toKey(String(c['name'])));
+}
+
+/** Schreibt geänderte Zeilen zurück. Die Zeilen müssen schon in der Tabelle stehen. */
+export function updateRows(db: SqlDriver, table: string, rows: readonly object[]): void {
   assertTable(table);
-  const info = db.all(`PRAGMA table_info(${table})`);
-  const primaryKey = info.filter((c) => Number(c['pk']) > 0).sort((a, b) => Number(a['pk']) - Number(b['pk'])).map((c) => c['name']);
-  const columns = info.map((c) => String(c['name']));
+  const first = rows[0];
+  if (!first) return;
+  const primaryKey = primaryKeyOf(db, table);
+  const keys = Object.keys(first).filter((key) => !primaryKey.includes(key));
+  const sql = `UPDATE ${table} SET ${keys.map((key) => `${toColumn(key)} = ?`).join(', ')} WHERE ${primaryKey.map((key) => `${toColumn(key)} = ?`).join(' AND ')}`;
+  const order = [...keys, ...primaryKey];
+  for (const row of rows) db.run(sql, order.map((key) => (row as Record<string, SqlValue>)[key]!));
+}
+
+export function deleteRows(db: SqlDriver, table: string, rows: readonly object[]): void {
+  assertTable(table);
+  if (rows.length === 0) return;
+  const primaryKey = primaryKeyOf(db, table);
+  const sql = `DELETE FROM ${table} WHERE ${primaryKey.map((key) => `${toColumn(key)} = ?`).join(' AND ')}`;
+  for (const row of rows) db.run(sql, primaryKey.map((key) => (row as Record<string, SqlValue>)[key]!));
+}
+
+/**
+ * Liest eine Tabelle, sortiert nach Primärschlüssel, damit die Reihenfolge nie vom Zufall abhängt.
+ * `where` schränkt ein; dort stehen nur feste Bedingungen aus dem Code, Werte kommen über `params`.
+ */
+export function readRows<T>(db: SqlDriver, table: string, where = '', params: readonly SqlValue[] = []): T[] {
+  assertTable(table);
+  const columns = db.all(`PRAGMA table_info(${table})`).map((c) => String(c['name']));
   const keys = columns.map(toKey);
-  return db.all(`SELECT * FROM ${table} ORDER BY ${primaryKey.join(', ')}`).map((row) => {
+  const order = primaryKeyOf(db, table).map(toColumn).join(', ');
+  return db.all(`SELECT * FROM ${table}${where ? ` WHERE ${where}` : ''} ORDER BY ${order}`, params).map((row) => {
     const result: Record<string, SqlValue> = {};
     columns.forEach((column, i) => (result[keys[i]!] = row[column]!));
     return result as T;

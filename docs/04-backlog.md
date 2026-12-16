@@ -31,36 +31,38 @@ Status: ✅ erledigt, ▶ als Nächstes, offen ohne Zeichen. Jede Etappe endet m
 | 2.7 | ✅ Verträge, Personal, KI-Trainer, Startfinanzen | DB 7, 8 |
 | 2.8 | ✅ Glaubwürdige Vereinsgeschichte und Vorsaison | DB 15 |
 | 2.9 | ✅ Manager erstellen, Startverein zulosen | Master 5 |
-| 2.10 | ✅ Speichern, Laden, mehrere Spielstände, Autospeicherung beim Start. Täglich ab 3.11 | Master 47 |
+| 2.10 | ✅ Speichern, Laden, mehrere Spielstände, Autospeicherung beim Start | Master 47 |
 
-## Etappe 3: Simulation ohne Oberfläche ▶
+## Etappe 3: Simulation ohne Oberfläche ✅
 
 **Fertig, wenn:** 30 Saisons mit allen Ligen laufen ohne Strukturfehler, die Resultate sehen realistisch aus.
 
 | Nr. | Aufgabe | Spec |
 |---|---|---|
-| 3.1 | ▶ Spielpläne mit ausgeglichenem Heimrecht, Split in der höchsten Schweizer Liga | Master 4.1 |
-| 3.2 | Match Engine: Stärke, Chancen, xG, Ereignisse, Noten | Bible 14 |
-| 3.3 | Taktische Wechselwirkungen | Bible 14.5 |
-| 3.4 | Karten, Sperren, Verletzungen, Wechsel | Bible 15 |
-| 3.5 | KI-Aufstellung mit Rotation | Bible 18.4 |
-| 3.6 | Tabellen, Playoffs, Relegation, Auf- und Abstieg mit Reservepool | Bible 17 |
-| 3.7 | Landespokal mit Auslosung, Verlängerung, Elfmeterschiessen | E-02 |
-| 3.8 | Fitness, Form, einfache Moral | Bible 6 |
-| 3.9 | Entwicklung, Alterung, Rücktritte, Jugendjahrgänge, Auslandstalente, neue 18-Jährige am 1. Juli | Bible 5, B-06, E-18 |
-| 3.10 | Einfache KI-Kaderpflege: Verträge verlängern, Lücken füllen | Bible 18 |
-| 3.11 | Saisonabschluss und neue Saison | Master 33 |
-| 3.12 | Langzeitlauf mit Bericht und Warnsystem | DB 18 |
+| 3.1 | ✅ Spielpläne mit ausgeglichenem Heimrecht, Split in der höchsten Schweizer Liga | Master 4.1 |
+| 3.2 | ✅ Match Engine: Stärke, Chancen, xG, Ereignisse, Noten | Bible 14 |
+| 3.3 | ✅ Taktische Wechselwirkungen | Bible 14.5 |
+| 3.4 | ✅ Karten, Sperren, Verletzungen, Wechsel | Bible 15 |
+| 3.5 | ✅ KI-Aufstellung mit Rotation | Bible 18.4 |
+| 3.6 | ✅ Tabellen, Playoffs, Relegation, Auf- und Abstieg mit Reservepool | Bible 17 |
+| 3.7 | ✅ Landespokal mit Auslosung, Verlängerung, Elfmeterschiessen | E-02 |
+| 3.8 | ✅ Fitness, Form, einfache Moral | Bible 6 |
+| 3.9 | ✅ Entwicklung, Alterung, Rücktritte, Jugendjahrgänge, Auslandstalente, neue 18-Jährige am 1. Juli | Bible 5, B-06, E-18 |
+| 3.10 | ✅ Einfache KI-Kaderpflege: Verträge verlängern, Lücken füllen | Bible 18 |
+| 3.11 | ✅ Saisonabschluss und neue Saison | Master 33 |
+| 3.12 | ✅ Langzeitlauf mit Bericht und Warnsystem | DB 18 |
 
 Der Pokal kommt früher als ursprünglich vorgeschlagen, weil Kalender und Kaderbelastung ohne ihn nicht realistisch sind.
 
-## Etappe 4: Erste spielbare Version
+Die tägliche Speicherung ist fertig und in Node getestet. Im Browser läuft sie, sobald Etappe 4 das Weiterspielen einbaut.
+
+## Etappe 4: Erste spielbare Version ▶
 
 **Fertig, wenn:** Du im Browser eine ganze Saison spielen kannst.
 
 | Nr. | Aufgabe | Spec |
 |---|---|---|
-| 4.1 | Designsystem, Navigation, Kopfzeile mit Zeitsteuerung | UI 2, 3, 16 |
+| 4.1 | ▶ Designsystem, Navigation, Kopfzeile mit Zeitsteuerung | UI 2, 3, 16 |
 | 4.2 | Neues Spiel und Managererstellung | UI 17 |
 | 4.3 | Dashboard | UI 4 |
 | 4.4 | Kader mit Sortieren, Filtern, Vergleichen | UI 6 |

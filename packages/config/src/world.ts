@@ -68,7 +68,8 @@ export const CLUB_STRATEGIES = ['trainingClub', 'thrifty', 'ambitious', 'traditi
 export type ClubStrategy = (typeof CLUB_STRATEGIES)[number];
 
 export const worldConfig = {
-  generationVersion: 1,
+  /** 2: Jugendjahrgänge hängen auch von der Region ab. */
+  generationVersion: 2,
   countries: COUNTRY_START,
   /** Streuung der Vereinsstärke innerhalb einer Liga in Overall-Punkten. */
   clubStrengthSpread: 2.4,
@@ -83,13 +84,17 @@ export const worldConfig = {
   youthStart: { base: 26, perPotential: 0.26, spread: 4 },
   /** Mittlere Entwicklungsbedingungen, um Potenzial und Stärke zum Start stimmig zu machen. */
   assumedPlayingTimeFactor: 0.9,
+  /** Wie stark die Region zählt, gemessen in Akademiestufen je Punkt Talentfaktor. */
+  academyRegionWeight: 6,
   potentialRegression: 0.7,
   /** Unentdeckte Juwelen: so oft hat ein junger Profi in irgendeiner Liga weit mehr Potenzial, als man ihm ansieht. */
-  hiddenGem: { maxAge: 23, chance: 0.04, potential: [84, 97] },
+  hiddenGem: { maxAge: 23, chance: 0.04, potential: [82, 94] },
   /** Stars der ersten Ligen, die klar über ihrem Kader stehen. */
   star: { chance: 0.035, bonus: [5, 11], minAge: 22, maxAge: 33 },
   /** Wer zum Start von weiter unten kommt: nur dieses Drittel der Liga steht zur Auslosung (E-05). */
   startClubShare: 1 / 3,
+  /** Streuung in Overall-Punkten, wenn aus dem Reservepool die Aufsteiger bestimmt werden. */
+  reservePromotionNoise: 1.5,
   /** Wochenlohn in CHF nach Overall, dazwischen linear. Mal Lohnfaktor der Liga. */
   weeklyWageByOverall: [
     [30, 150], [40, 300], [45, 450], [50, 700], [55, 1200], [60, 2000], [65, 3500], [70, 6000], [75, 11000], [80, 20000], [85, 38000], [90, 70000], [95, 120000], [100, 180000],

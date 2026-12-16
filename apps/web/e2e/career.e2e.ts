@@ -14,7 +14,9 @@ if (shots) mkdirSync(shots, { recursive: true });
 const executablePath = [process.env['CHROME_PATH'], '/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => p && existsSync(p));
 const server = await preview({ root, preview: { port: 4179, strictPort: true } });
 const base = 'http://localhost:4179/';
-const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
+// Ohne UTF-8 kann Chrome Vereinsnamen mit Akzent nicht als Dateinamen schreiben.
+const env = { ...process.env, LC_ALL: 'C.UTF-8' } as Record<string, string>;
+const browser = await chromium.launch(executablePath ? { executablePath, env } : { channel: 'chrome', env });
 
 const problems: string[] = [];
 function watch(page: Page): Page {

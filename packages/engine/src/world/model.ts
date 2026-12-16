@@ -42,7 +42,22 @@ export interface FinalStandingRow { competitionSeasonId: number; clubId: number;
 export interface XpEntryRow { sourceKey: string; managerId: number; gameDate: string; category: string | null; amount: number }
 export interface TrainingSessionRow { clubId: number; weekday: number; focus: string; intensity: string }
 
-/** Schlüssel = Tabellenname. Was hier fehlt (Spiele, Ereignisse usw.), ist zum Start leer. */
+export interface StageRow { stageId: number; competitionSeasonId: number; stageOrder: number; type: 'table' | 'knockout'; name: string; carriesPointsFrom: number | null }
+export interface StageClubRow { stageId: number; clubId: number; hasBye: 0 | 1 }
+export interface TieRow { tieId: number; stageId: number; clubAId: number; clubBId: number; legs: 1 | 2; winnerClubId: number | null; decidedBy: 'regular' | 'extra_time' | 'penalties' | null }
+export interface MatchRow { matchId: number; competitionSeasonId: number; stageId: number; tieId: number | null; leg: 1 | 2; matchday: number; matchDate: string; homeClubId: number; awayClubId: number; neutralVenue: 0 | 1; status: 'scheduled' | 'played'; homeGoals: number | null; awayGoals: number | null; homePenalties: number | null; awayPenalties: number | null; wentToExtraTime: 0 | 1; attendance: number | null; weather: string | null }
+export interface MatchEventRow { matchId: number; seq: number; minute: number; type: string; clubId: number | null; playerId: number | null; otherPlayerId: number | null; xg: number | null }
+export interface MatchStatsRow { matchId: number; clubId: number; possession: number; shots: number; shotsOnTarget: number; expectedGoals: number; corners: number; fouls: number; yellowCards: number; redCards: number }
+export interface PlayerMatchStatsRow { matchId: number; playerId: number; clubId: number; started: 0 | 1; position: string; minutesPlayed: number; goals: number; assists: number; rating: number }
+export interface InjuryRow { injuryId: number; playerId: number; type: string; startDate: string; returnDate: string; matchId: number | null; status: 'active' | 'healed' }
+export interface SuspensionRow { suspensionId: number; playerId: number; competitionId: number; matchesRemaining: number; reason: string }
+export interface SeasonStatsRow { playerId: number; seasonId: number; clubId: number; competitionId: number; appearances: number; starts: number; minutesPlayed: number; goals: number; assists: number; yellowCards: number; redCards: number; ratingSum: number }
+export interface DevelopmentRow { playerId: number; seasonId: number; overall: number; attributes: string | null }
+export interface TransferRow { transferId: number; playerId: number; fromClubId: number | null; toClubId: number | null; transferDate: string; seasonId: number; type: string; fee: number; weeklySalary: number | null }
+export interface ProcessedStepRow { stepKey: string; gameDate: string }
+export interface SequenceRow { tableName: string; nextId: number }
+
+/** Schlüssel = Tabellenname. Spiele, Statistiken und Verletzungen sind zum Start leer. Im Speicher steht von ihnen nur die laufende Saison. */
 export interface WorldTables {
   country: CountryRow[];
   region: RegionRow[];
@@ -81,12 +96,27 @@ export interface WorldTables {
   competition_season: CompetitionSeasonRow[];
   competition_entry: CompetitionEntryRow[];
   final_standing: FinalStandingRow[];
+  competition_stage: StageRow[];
+  stage_club: StageClubRow[];
+  knockout_tie: TieRow[];
+  match: MatchRow[];
+  match_event: MatchEventRow[];
+  match_stats: MatchStatsRow[];
+  player_match_stats: PlayerMatchStatsRow[];
+  player_injury: InjuryRow[];
+  player_suspension: SuspensionRow[];
+  player_season_stats: SeasonStatsRow[];
+  player_development: DevelopmentRow[];
+  transfer: TransferRow[];
+  processed_step: ProcessedStepRow[];
+  id_sequence: SequenceRow[];
 }
 
 export const WORLD_TABLES = [
   'country', 'region', 'season', 'country_coefficient', 'league', 'club', 'stadium', 'club_facility', 'club_ai_profile', 'club_rivalry', 'club_season', 'club_objective', 'club_honour', 'club_finance',
   'player', 'player_secondary_position', 'market_youth', 'player_attributes', 'player_potential', 'player_state', 'player_trait', 'player_career_goal', 'player_relationship', 'player_career_event', 'contract',
   'staff', 'scout_profile', 'manager', 'manager_tenure', 'manager_xp_entry', 'club_tactic', 'tactic_familiarity', 'training_session', 'competition', 'competition_season', 'competition_entry', 'final_standing',
+  'competition_stage', 'stage_club', 'knockout_tie', 'match', 'match_event', 'match_stats', 'player_match_stats', 'player_injury', 'player_suspension', 'player_season_stats', 'player_development', 'transfer', 'processed_step', 'id_sequence',
 ] as const satisfies readonly (keyof WorldTables)[];
 
 export const emptyWorld = (): WorldTables => Object.fromEntries(WORLD_TABLES.map((table) => [table, []])) as unknown as WorldTables;

@@ -1,0 +1,148 @@
+/**
+ * Langzeitlauf mit Bericht und Warnungen (T-24, T-35, T-36, T-40 bis T-49).
+ * Aufruf: npm run simulate -- [Saisons] [Seed] [--save]
+ */
+import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { COUNTRIES, COUNTRY_START, LEAGUES, NATIONS } from '@fm/config';
+import { loadMigrations, openNodeDatabase } from '@fm/db/node';
+import { generateWorld, leaguesOf, mean, talentGroups } from '@fm/engine';
+import { ageOn, checkSeason, checkWorld, createSave, simulatorFor, Simulator } from '@fm/game';
+
+const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const seasons = Number(args[0] ?? 30);
+const seed = args[1] ?? 'langzeit';
+const withFile = process.argv.includes('--save');
+const warnings: string[] = [];
+const warn = (text: string): void => { warnings.push(text); console.log(`  ! ${text}`); };
+
+const directory = withFile ? mkdtempSync(join(tmpdir(), 'fm-')) : null;
+const db = directory ? openNodeDatabase(join(directory, 'save.sqlite')) : null;
+let simulator: Simulator;
+if (db) {
+  const career = { seed, leagueKey: 'switzerland-2', manager: { firstName: 'Nora', lastName: 'Beispiel', age: 38, nationality: 'switzerland', profile: 'talentScout', experience: 'assistant' } } as const;
+  simulator = simulatorFor(createSave(db, loadMigrations(), { saveId: 's', name: 'Langzeit', createdAt: '2026-01-01T00:00:00Z', career }));
+} else simulator = new Simulator({ world: generateWorld(seed), seed, gameDate: '2026-07-01', clubId: 0 });
+
+const { world } = simulator;
+const startPros = world.contract.length;
+const champions = new Map<string, Set<number>>();
+const talents = new Map<string, number>();
+let lowerCupWinners = 0;
+let cups = 0;
+let slowest = 0;
+let goalsTotal = 0;
+let matchesTotal = 0;
+const eliteHistory: number[] = [];
+const tierSums = new Map<string, number[]>();
+const nationKey = new Map(world.country.map((c) => [c.countryId, c.key]));
+
+for (let i = 0; i < seasons; i++) {
+  const year = 2026 + i;
+  const started = performance.now();
+  let saving = 0;
+  const save = (): void => { const t = performance.now(); if (db) simulator.save(db); else simulator.discardChanges(); saving += performance.now() - t; };
+  const injured: number[] = [];
+  const tierBefore = new Map(world.club.map((c) => [c.clubId, c.leagueId === null ? 99 : LEAGUES[c.leagueId - 1]!.tier]));
+  simulator.advanceUntil(`${year + 1}-06-30`, ({ date }) => {
+    save();
+    if (date.endsWith('-15') && date.slice(5) > '09' || date.slice(5) < '05-20' && date.endsWith('-15')) injured.push(simulator.context.injuries.size / 264);
+  });
+  for (const p of checkSeason(world, year)) warn(`${year}: ${p}`);
+
+  const stateOf = simulator.context.store.state;
+  const averages = new Map<string, number>();
+  for (const key of COUNTRIES) {
+    const countryId = world.country.find((c) => c.key === key)!.countryId;
+    for (const league of [...leaguesOf(key), null]) {
+      const clubs = world.club.filter((c) => c.countryId === countryId && c.leagueId === (league ? LEAGUES.indexOf(league) + 1 : null));
+      const value = mean(clubs.flatMap((c) => simulator.context.store.squad.get(c.clubId)!.map((p) => stateOf.get(p.playerId)!.overall)));
+      const name = league?.key ?? `${key}-R`;
+      averages.set(name, value);
+      tierSums.set(name, [...(tierSums.get(name) ?? []), value]);
+    }
+  }
+  const pros = world.contract.filter((c) => c.status === 'active').map((c) => c.playerId);
+  const elite = pros.filter((id) => stateOf.get(id)!.overall >= 90).length;
+  const best = Math.max(...pros.map((id) => stateOf.get(id)!.overall));
+  const ages = pros.map((id) => ageOn(simulator.context.store.player.get(id)!.dateOfBirth, `${year + 1}-06-30`));
+  const played = world.match.filter((m) => m.status === 'played');
+  const leagueStages = new Set(world.competition_stage.filter((s) => s.type === 'table').map((s) => s.stageId));
+  const league = played.filter((m) => leagueStages.has(m.stageId));
+  const goals = mean(league.map((m) => m.homeGoals! + m.awayGoals!));
+  const share = (test: (d: number) => boolean): string => ((100 * league.filter((m) => test(m.homeGoals! - m.awayGoals!)).length) / league.length).toFixed(0);
+  goalsTotal += goals * league.length;
+  matchesTotal += league.length;
+  const topScorer = Math.max(...world.player_season_stats.map((s) => s.goals));
+  const spread: string[] = [];
+
+  const report = simulator.advanceDay();
+  save();
+  if (!report.seasonEnded) throw new Error('Saisonende verpasst');
+  for (const p of checkWorld(world, simulator.date)) warn(`${year + 1}: ${p}`);
+
+  const entries = world.competition_season.filter((s) => s.seasonId === year);
+  for (const entry of entries) {
+    const c = world.competition.find((x) => x.competitionId === entry.competitionId)!;
+    if (c.type === 'league') {
+      champions.set(c.key, (champions.get(c.key) ?? new Set()).add(entry.winnerClubId!));
+      const table = world.final_standing.filter((f) => f.competitionSeasonId === entry.competitionSeasonId).sort((a, b) => a.position - b.position);
+      if (c.key.endsWith('-1')) spread.push(`${table[0]!.points}–${table.at(-1)!.points}`);
+    }
+    if (c.type === 'domestic_cup') { cups += 1; if (tierBefore.get(entry.winnerClubId!)! > 1) lowerCupWinners += 1; }
+  }
+  for (const p of world.player) {
+    if (!p.generationKey.startsWith(`youth:${year + 1}:`) && !p.generationKey.startsWith(`abroad:${year + 1}:`)) continue;
+    if (simulator.context.store.potential.get(p.playerId)!.hiddenPotential >= 81) talents.set(nationKey.get(p.nationalityId)!, (talents.get(nationKey.get(p.nationalityId)!) ?? 0) + 1);
+  }
+  const seconds = (performance.now() - started) / 1000;
+  slowest = Math.max(slowest, seconds);
+  const proCount = world.contract.filter((c) => c.status === 'active').length;
+  if (Math.abs(proCount / startPros - 1) > 0.05) warn(`${year + 1}: ${proCount} Profis statt ${startPros}`);
+  eliteHistory.push(elite);
+  if (elite > 20) warn(`T-41 ${year}: ${elite} Spieler mit Overall 90+`);
+  for (const value of injured.length > 0 ? [mean(injured)] : []) if (value < 1 || value > 3) warn(`T-35 ${year}: ${value.toFixed(1)} Verletzte pro Kader`);
+  if (goals < 2.4 || goals > 3) warn(`T-30 ${year}: ${goals.toFixed(2)} Tore pro Spiel`);
+  if (seconds > 60) warn(`T-48 ${year}: ${seconds.toFixed(0)} s`);
+  console.log(
+    `${year}/${String((year + 1) % 100).padStart(2, '0')} ${seconds.toFixed(1)}s (Speichern ${(saving / 1000).toFixed(1)}s)  Tore ${goals.toFixed(2)}  ${share((d) => d > 0)}/${share((d) => d === 0)}/${share((d) => d < 0)}  Verletzte/Kader ${mean(injured).toFixed(1)}`,
+    ` 90+: ${elite} (max ${best})  Alter ${mean(ages).toFixed(1)}  Torschütze ${topScorer}  Punkte ${spread.join(' ')}  Profis ${proCount}  frei ${world.player.filter((p) => p.careerStatus === 'free_agent').length}`,
+  );
+  console.log(`   Overall ${[...averages].map(([k, v]) => `${k.replace('england', 'E').replace('germany', 'D').replace('switzerland', 'CH').replace('spain', 'ES')} ${v.toFixed(1)}`).join('  ')}`);
+}
+
+console.log(`\nBericht nach ${seasons} Saisons, Seed ${seed}`);
+console.log(`Tore pro Ligaspiel: ${(goalsTotal / matchesTotal).toFixed(2)}`);
+for (const key of COUNTRIES) {
+  const start = COUNTRY_START[key];
+  for (const league of [...leaguesOf(key), null]) {
+    const name = league?.key ?? `${key}-R`;
+    const value = mean(tierSums.get(name)!.slice(-10));
+    const target = (league ? start.leagues[league.tier - 1]! : start.reserve).overall;
+    console.log(`  ${name.padEnd(14)} Ø Overall letzte 10 Saisons ${value.toFixed(1)}, Ziel ${target}${league ? `, ${champions.get(name)!.size} verschiedene Meister` : ''}`);
+    if (Math.abs(value - target) > 3) warn(`T-40 ${name}: ${value.toFixed(1)} statt ${target}`);
+    if (league && seasons >= 30 && champions.get(name)!.size < 5) warn(`T-45 ${name}: nur ${champions.get(name)!.size} verschiedene Meister`);
+  }
+}
+const eliteMean = mean(eliteHistory.slice(-10));
+console.log(`Spieler mit Overall 90+: im Schnitt ${eliteMean.toFixed(1)}, höchstens ${Math.max(...eliteHistory)}`);
+if (eliteMean < 1 || eliteMean > 15) warn(`T-41: im Schnitt ${eliteMean.toFixed(1)} Spieler mit Overall 90+`);
+if (seasons >= 30 && lowerCupWinners > cups * 0.15) warn(`T-36: ${lowerCupWinners} von ${cups} Pokalsiegern aus unteren Ligen`);
+console.log(`Pokalsieger aus unteren Ligen: ${lowerCupWinners} von ${cups}`);
+const expected = new Map<string, number>();
+for (const g of talentGroups()) expected.set(g.nation.key, (expected.get(g.nation.key) ?? 0) + (g.players * (g.shares.veryTalented + g.shares.exceptional + g.shares.generational) * seasons) / 100);
+console.log('Neue Talente mit Potenzial 81+ (erwartet):', [...expected].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => `${NATIONS.find((n) => n.key === k)!.name} ${talents.get(k) ?? 0} (${v.toFixed(0)})`).join(', '));
+console.log(`Langsamste Saison: ${slowest.toFixed(1)} s`);
+if (db && directory) {
+  db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+  const broken = db.all('PRAGMA foreign_key_check').length;
+  if (broken > 0) warn(`${broken} ungültige Verweise in der Datei`);
+  const megabytes = statSync(join(directory, 'save.sqlite')).size / 1e6;
+  console.log(`Spielstand: ${megabytes.toFixed(1)} MB`);
+  if (megabytes > 120) warn(`T-47: ${megabytes.toFixed(0)} MB`);
+  db.close();
+  rmSync(directory, { recursive: true });
+}
+console.log(warnings.length === 0 ? 'Keine Warnungen.' : `${warnings.length} Warnungen.`);
+process.exitCode = warnings.length === 0 ? 0 : 1;

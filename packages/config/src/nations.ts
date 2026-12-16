@@ -88,8 +88,8 @@ export const nationConfig = {
   academy: {
     /** Anteil der Jugendspieler, die nicht aus dem Land ihrer Akademie stammen. */
     foreignShare: 0.25,
-    /** Mittlere Jahrgangsgrösse pro Verein, nur zum Normieren der Verteilung. */
-    expectedIntakePerClub: 4,
+    /** Gemessene mittlere Jahrgangsgrösse pro Verein, nur zum Normieren der Verteilung. */
+    expectedIntakePerClub: 5.4,
   },
   /** Talente aus Ländern ohne Liga im Spiel. Sie wachsen dort auf und werden über Scouting-Regionen entdeckt. */
   abroad: {

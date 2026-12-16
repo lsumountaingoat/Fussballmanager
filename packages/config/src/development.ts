@@ -30,6 +30,18 @@ export const developmentConfig = {
     { maxShare: 0.85, factor: 1.08 },
     { maxShare: 1, factor: 1.1 },
   ],
+  /** Entwicklung läuft monatlich, verteilt auf 28 Tage. Anteil einer Saison je Monat. */
+  stepsPerSeason: 12,
+  /** Zufällige Streuung der Saisonentwicklung je Spieler. */
+  seasonNoise: 0.15,
+  /** Trainingsqualität = base + perLevel * Mittel aus Trainingszentrum und Trainerstab. */
+  trainingFromFacilities: { base: 0.86, perLevel: 0.033 },
+  moraleFactor: { min: 0.92, max: 1.08 },
+  professionalismFactor: { min: 0.85, max: 1.15 },
+  /** Spielzeitanteil, wo nicht gespielt wird oder die Saison erst begonnen hat. */
+  assumedPlayingTime: { youth: 0.35, abroad: 0.35, free_agent: 0.1, team_leader: 0.85, leader: 0.8, regular: 0.75, rotation: 0.4, backup: 0.12, talent: 0.15 } as Record<string, number>,
+  /** Ab so vielen Spielen des Vereins zählen die echten Minuten. */
+  realMinutesFromMatch: 6,
   trainingIntensity: {
     low: { progress: 0.65 },
     normal: { progress: 1.0 },
@@ -56,4 +68,11 @@ export const developmentConfig = {
     { maxAge: 41, probability: 0.7 },
     { maxAge: 99, probability: 1 },
   ],
+  /** Zuschlag für Vereinslose ab 30 und für Spieler, deren Karriereziel das Ende ist. */
+  retirementWithoutClub: 0.35,
+  retirementGoal: 0.25,
+  /** Wer ein Jahr ohne Verein war, hört oft auf oder geht ins Ausland. */
+  leaveFootball: { probability: 0.6, belowOverall: 50, otherwise: 0.45 },
+  /** Auslandstalente ohne Verein verschwinden nach diesem Alter. */
+  abroadMaxAge: 20,
 } as const;

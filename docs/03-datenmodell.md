@@ -1,6 +1,6 @@
 # Datenmodell
 
-Das vollständige Schema steht in [`packages/db/migrations/0001_init.sql`](../packages/db/migrations/0001_init.sql): 69 Tabellen, 2 Ansichten. Es ist lauffähig und getestet. Dieses Dokument erklärt Aufbau und Abweichungen.
+Das vollständige Schema steht in [`packages/db/migrations/0001_init.sql`](../packages/db/migrations/0001_init.sql): 69 Tabellen, 2 Ansichten. [`0002_simulation.sql`](../packages/db/migrations/0002_simulation.sql) ergänzt `id_sequence` und Indizes für die Simulation. Es ist lauffähig und getestet. Dieses Dokument erklärt Aufbau und Abweichungen.
 
 ## 1. Kern
 
@@ -88,7 +88,8 @@ Regeln über mehrere Tabellen prüft die Engine nach jedem simulierten Tag im Te
 | Matchereignisse und Einzelstatistiken | eigene Spiele für immer, übrige Spiele im eigenen Wettbewerb bis Saisonende |
 | Buchungen der KI-Vereine | Monatssummen, nach Saisonende eine Jahressumme je Art |
 | Nachrichten der Welt | drei Saisons |
-| Zurückgetretene Spieler | bleiben erhalten |
+| Zurückgetretene Spieler | Name, Verträge, Statistiken und Lebenslauf bleiben, Attribute und Potenzial werden gelöscht |
+| Verletzungen fremder Spieler unter 28 Tagen | bis Saisonende |
 | Jugendliche und Auslandstalente ohne Profieinsatz, die aufhören | werden gelöscht |
 
-Messung mit Fülldaten in realistischer Menge (Jugend und Auslandstalente nicht mitgezählt, eine echte Startwelt ist rund 10 MB gross): Startwelt 5 MB, nach 10 Saisons 30 MB, nach 30 Saisons 78 MB (18 MB komprimiert). Ohne die Regeln für Buchungen und Nachrichten wären es 180 MB.
+Gemessen mit einer echten Simulation über 30 Saisons: 77 MB. Buchungen und Nachrichten kommen in den Etappen 5 und 7 dazu, die Grenze von 120 MB bleibt deshalb unter Beobachtung. `npm run measure:save` rechnet mit Fülldaten inklusive dieser Teile.

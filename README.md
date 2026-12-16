@@ -1,6 +1,6 @@
 # Fussballmanager
 
-Fussball-Manager als Browsergame. Stand: Etappe 2 abgeschlossen. Man kann eine Karriere starten, den Verein ansehen, speichern und laden. Spiele folgen in Etappe 3 und 4.
+Fussball-Manager als Browsergame. Stand: Etappe 3 abgeschlossen. Man kann eine Karriere starten, den Verein ansehen, speichern und laden. Die Simulation spielt ganze Saisons mit allen Ligen und Pokalen, aber noch ohne Oberfläche. Spielbar im Browser wird sie mit Etappe 4.
 
 ## Start
 
@@ -12,6 +12,8 @@ npm run dev                    # App starten, dann http://localhost:5173 öffnen
 npm run check                  # Typen und Tests
 npm run test:browser           # Klicktest in Chrome
 npm run inspect:world -- demo  # Kennzahlen einer Welt
+npm run simulate -- 5 demo     # fünf Saisons simulieren, mit Bericht und Warnungen
+npm run calibrate:match        # Match Engine gegen die Zielwerte messen
 npm run calibrate:population   # Spielerbestand über 60 Saisons
 npm run calibrate:career       # Skillpunkte über eine Karriere
 npm run measure:save           # Grösse eines Spielstands nach 30 Saisons

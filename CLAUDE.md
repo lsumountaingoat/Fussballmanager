@@ -9,6 +9,8 @@ Fussball-Manager als Browsergame. Vor jeder Aufgabe lesen: `docs/01-entscheidung
 - Die Oberfläche zeigt Ansichten und sendet Befehle. Sie berechnet keine Spielwerte.
 - `player_potential` darf nie in eine Ansicht, ein Log oder eine Fehlermeldung gelangen.
 - Nach Änderungen an Erzeugung oder Regeln muss `checkWorld` für neue Welten leer bleiben.
+- Nach Änderungen an Match Engine, Entwicklung oder Kaderplanung `npm run simulate` mit mindestens zwei Seeds über 30 Saisons laufen lassen. Es darf keine Warnungen geben.
+- Was der Saisonwechsel aus dem Speicher nimmt (`simulation/season.ts`), muss zu den Ladefiltern in `save.ts` passen. T-28 prüft das.
 - Veröffentlichte Migrationen nie ändern, immer eine neue Datei anlegen.
 - Pokal: genau einer pro Land, alle Ligen gemischt, nur K.-o.-Spiele, ein Sieger.
 - Ligen: England 4, Deutschland 3, Spanien 3, Schweiz 2.
@@ -27,4 +29,4 @@ Fussball-Manager als Browsergame. Vor jeder Aufgabe lesen: `docs/01-entscheidung
 Oberfläche, Dokumente und Testnamen auf Deutsch mit Schweizer Schreibweise (ss statt ß). Code und Datenbank auf Englisch.
 
 ## Befehle
-`npm run dev` · `npm run check` · `npm run test:browser` · `npm run inspect:world -- seed` · `npm run calibrate:population` · `npm run calibrate:career` · `npm run measure:save`
+`npm run dev` · `npm run check` · `npm run test:browser` · `npm run inspect:world -- seed` · `npm run simulate -- 30 seed [--save]` · `npm run calibrate:match` · `npm run calibrate:population` · `npm run calibrate:career` · `npm run measure:save`

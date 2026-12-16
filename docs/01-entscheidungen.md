@@ -1,6 +1,6 @@
 # Entscheidungen
 
-Stand: 16. Dezember 2026, Etappe 2. Dieses Dokument löst Widersprüche zwischen den vier Specs auf.
+Stand: 16. Dezember 2026, Etappe 3. Dieses Dokument löst Widersprüche zwischen den vier Specs auf.
 
 **Rangfolge bei Widersprüchen:** dieses Dokument, dann Balancing Bible, Master-Briefing, Database-Spec, UI-Spec. Ausnahme: Für Bildschirme, Navigation und Taktikoptionen geht die UI-Spec vor.
 
@@ -129,29 +129,32 @@ Alle sieben Kategorien kosten 105 Punkte. Spezialisierung bleibt also nötig.
 ### B-03 Potenzialverteilung
 - **Ursprünglich:** 40 / 28 / 18 / 9 / 4 / 1 Prozent.
 - **Problem:** Im Modell stehen langfristig 1284 Profis mit Potenzial 90+ in der Welt, und die erste Liga steigt auf Ø 82 statt 68.
-- **Neu, weltweit pro Jugendjahrgang:** 80 / 14.5 / 4.05 / 1.02 / 0.39 / 0.04 Prozent, pro Land verschoben nach B-06. Viele schwache Jugendliche werden nie Profi, deshalb sieht die Verteilung unter Profis besser aus.
+- **Neu, weltweit pro Jugendjahrgang:** 78.4 / 15.3 / 4.85 / 1.15 / 0.27 / 0.03 Prozent, pro Land verschoben nach B-06. Bis Etappe 2 galt 80 / 14.5 / 4.05 / 1.02 / 0.39 / 0.04, angepasst nach dem ersten Langzeitlauf (B-10). Viele schwache Jugendliche werden nie Profi, deshalb sieht die Verteilung unter Profis besser aus.
 - **Auswirkung:** Marktwerte, Scouting und Akademie-Investitionen werden auf seltene Toptalente ausgelegt.
-- **Ergebnis** (264 Vereine, 3 Seeds, Jahre 31 bis 60):
-
-| Grösse | Bible | neu | Ziel |
-|---|---|---|---|
-| Ø Overall Stufe 1 / 2 / 3 / 4 / Reserve | 82 / 74 / 69 / 64 / 57 | 69 / 60 / 56 / 53 / 48 | 68 / 62 / 56 / 51 / 46 |
-| Profis mit Overall 90+ | 69 | 2 bis 3 (höchstens 7) | selten |
-| Profis mit Potenzial 90+ | 1284 | 109 | selten |
+- **Ergebnis:** In der Simulation (30 Saisons, 3 Welten) haben gleichzeitig im Schnitt 6 bis 10 Spieler Overall 90+, höchstens 17. Das Modell ohne Spiele (`npm run calibrate:population`) kommt auf rund 95 Profis mit Potenzial 90+. Mit der Verteilung der Bible waren es dort 1284. Die Stärke je Liga steht in B-10.
 
 ### B-04 Jugendspieler
 - **Ursprünglich:** Je nach Akademie 2 bis 10 neue Jugendspieler pro Verein und Saison.
-- **Problem:** Das sind rund 1'000 pro Saison, gebraucht werden rund 300.
+- **Problem:** Das sind rund 1'430 pro Saison (5.4 pro Verein), gebraucht werden nur einige Hundert.
 - **Neu:** Die Anzahl bleibt. Mit 18 entscheidet der Verein über einen Profivertrag. Wer keinen erhält, kommt auf den Markt (E-18) oder verlässt den Profifussball.
 - **Auswirkung:** Zusammen mit den Auslandstalenten (B-06) bleibt die Zahl der Profis stabil, ohne dass die Akademie an Reiz verliert.
-- **Ergebnis:** Im Modell über 60 Saisons stabil.
+- **Ergebnis:** In der Simulation bleiben es 30 Saisons lang rund 6'380 Profis.
 
 ### B-05 Doppelte Wirkungen im Match
 - **Ursprünglich:** Chemie zählt mit 4 % in der Teamstärke (14.2) und nochmals als Modifikator von -5 bis +4 % (7.7). Moral zählt in der Teamstärke und pro Spieler. Der Positionsmalus steht als Abzug (2.4) und als Faktor (14.3).
 - **Problem:** Dieselbe Ursache wirkt zweimal und lässt sich nicht sauber einstellen.
 - **Neu:** Teamstärke = Startelf 89 % und Bank 11 %, dann × Chemie × Eingespieltheit × Heimvorteil. Moral wirkt nur pro Spieler. Positionsfaktor = (Overall − Malus) / Overall, mindestens 0.75. Der Chemie-Effekt verläuft fliessend statt in Stufen.
 - **Auswirkung:** Match Engine und Chemistry Engine haben je eine klare Stellschraube.
-- **Ergebnis:** Offen. Wird in Etappe 3 mit der Match Engine gemessen (Testplan T-31 bis T-34).
+- **Ergebnis** (`npm run calibrate:match`, 2000 Spiele je Zeile):
+
+| Messung | Ergebnis | Ziel |
+|---|---|---|
+| Tore pro Spiel bei gleicher Stärke | 2.8, im Ligabetrieb 2.6 | 2.4 bis 3.0 |
+| Heim / Remis / Auswärts bei gleicher Stärke | 42 / 26 / 33 % | 42 / 27 / 31 %, je ±4 |
+| 10 Overall mehr gewinnt, neutraler Platz | 72 % | 60 bis 75 % |
+| 10 Overall weniger gewinnt, neutraler Platz | 11 % | 8 bis 18 % |
+| Chemie 90 statt 30 | 13 Punkte pro Saison | mindestens 6 |
+| 60er-Kader mit guter Taktik gegen 66er-Kader mit schlechter | 33 % Siege statt 19 % | beide Reihenfolgen möglich |
 
 ### B-06 Herkunft der Talente
 - **Ursprünglich:** Dieselbe Potenzialverteilung für alle Länder.
@@ -162,27 +165,56 @@ Alle sieben Kategorien kosten 105 Punkte. Spezialisierung bleibt also nötig.
 - **Wirkung:** Je höher der Index, desto mehr Spieler in den oberen Potenzialklassen. Am stärksten wirkt er bei Generationstalenten. Kein Land ist ausgeschlossen. Der Weltschnitt aus B-03 bleibt exakt gleich.
 - **Zwei Wege:** Akademien bilden zu 75 % eigene Landsleute aus. Dazu kommen pro Saison 400 Auslandstalente aus Ländern ohne Liga im Spiel. Sie sind nur über Scouting in ihrer Region zu finden, ausser sie kommen mit 18 auf den Markt (E-18). Ohne diesen Weg kämen aus Ländern wie Brasilien nur wenige Talente, weil dort keine Vereine im Spiel sind.
 - **Auswirkung:** Scouting-Regionen haben jetzt echten Inhalt. Zu den sechs Regionen kommt Nord- und Mittelamerika dazu, sonst hätten Mexiko und die USA keinen Platz.
-- **Ergebnis,** erwartete neue Talente in zehn Saisons:
+- **Ergebnis,** erwartete neue Talente in zehn Saisons, neu berechnet mit den Werten aus Etappe 3:
 
 | Land | Potenzial 81+ | davon 90+ |
 |---|---|---|
-| England | 41 | 12 |
-| Spanien | 34 | 10 |
-| Argentinien | 22 | 8 |
-| Frankreich | 21 | 7 |
-| Deutschland | 18 | 5 |
-| Brasilien | 13 | 4 |
-| Italien | 10 | 3 |
-| Portugal | 7 | 2 |
-| Niederlande | 6 | 2 |
-| Schweiz | 4 | 1 |
+| England | 59 | 12 |
+| Spanien | 48 | 10 |
+| Deutschland | 26 | 5 |
+| Argentinien | 23 | 6 |
+| Frankreich | 23 | 6 |
+| Brasilien | 15 | 3 |
+| Italien | 11 | 2 |
+| Portugal | 8 | 2 |
+| Niederlande | 7 | 1 |
+| Schweiz | 6 | 1 |
 
 England liegt vor Spanien, weil es im Spiel 30 Ligavereine mehr hat. Pro Jugendspieler ist Spanien stärker. Alle Werte stehen in `packages/config/src/nations.ts`. Die Länderstärke bleibt während einer Karriere fest.
 
 ### B-07 Talente in der Startwelt
 - **Problem:** Das Potenzial eines 24-Jährigen mit Overall 60 lässt sich nicht frei würfeln, sonst passt es nicht zu Entwicklung und Alter.
-- **Neu:** Das Potenzial wird aus Alter und heutiger Stärke zurückgerechnet und gestreut. 4 % der Profis bis 23 Jahre sind verborgene Juwelen mit Potenzial 84 bis 97, in jeder Liga. Einzelne Stars der ersten Ligen stehen klar über ihrem Kader.
-- **Ergebnis:** 84 bis 92 Profis mit Potenzial 90+ zum Start, im langfristigen Modell sind es rund 100. Ein Test hält die Zahl zwischen 50 und 150.
+- **Neu:** Das Potenzial wird aus Alter und heutiger Stärke zurückgerechnet und gestreut. 4 % der Profis bis 23 Jahre sind verborgene Juwelen mit Potenzial 82 bis 94, in jeder Liga. Bis Etappe 2 waren es 84 bis 97, das ergab nach rund zwölf Saisons zu viele Superstars auf einmal. Auch in der Startwelt stammen Toptalente jetzt häufiger aus starken Fussballnationen. Vorher galt das nur für Ausländer und neue Jahrgänge. Einzelne Stars der ersten Ligen stehen klar über ihrem Kader.
+- **Ergebnis:** 62 bis 87 Profis mit Potenzial 90+ zum Start, im langfristigen Modell rund 95. Ein Test hält die Zahl zwischen 50 und 150.
+
+### B-08 Verletzungen
+- **Ursprünglich:** Die Bible nennt Typen und Ausfalldauer, aber keine Wahrscheinlichkeiten.
+- **Neu:** 3.1 % pro Spieler und 90 Minuten, dazu 0.75 % pro Trainingswoche. Alter über 28, Anfälligkeit und Müdigkeit erhöhen das Risiko, die medizinische Abteilung senkt es.
+- **Ergebnis:** 1.5 bis 1.7 Verletzte pro Kader. Ziel ist 1 bis 3.
+
+### B-09 Sommermarkt der KI-Vereine
+- **Problem:** Ohne Wirtschaftsmodell (Etappe 5) gibt es noch keine Ablösen und Verhandlungen. Trotzdem müssen Kader vollständig bleiben und starke Spieler bei starken Vereinen landen.
+- **Neu, vorläufig:** Am 1. Juli finden vertragslose Spieler und Vereine mit offenen Plätzen zueinander, die Besten wählen zuerst. Vereine sehen nur eine fehlerhafte Schätzung des Potenzials. Wer deutlich besser ist als ein Verein, sagt ab.
+- **Auswirkung:** Wechsel unter laufendem Vertrag gibt es erst ab Etappe 5. Vorerst entscheidet die KI auch über den Kader im Verein des Spielers.
+- **E-18 bleibt erfüllt:** Die neuen 18-Jährigen kommen nach dieser Runde auf den Markt und sind am 1. Juli garantiert frei. KI-Vereine können sie erst ab dem 20. Juli verpflichten.
+
+### B-10 Gleichgewicht über 30 Saisons
+- **Problem im ersten Lauf:** Englands Reservevereine stiegen von 47 auf 54, zeitweise hatten über 15 Spieler 90+, und in einzelnen Ligen gab es nur 3 oder 4 verschiedene Meister.
+- **Neu:** Absageregel aus B-09 mit unterschiedlich anspruchsvollen Spielern und neue Potenzialanteile (B-03). Der Ruf eines Vereins schwankt stärker und hängt weniger fest am Tabellenplatz.
+- **Ergebnis** (Seeds langzeit, nacht, dritte; Stärke im Schnitt der letzten zehn Saisons):
+
+| Liga | Ø Overall | Ziel | Verschiedene Meister |
+|---|---|---|---|
+| England 1 / 2 / 3 / 4 | 71 / 62 / 57 / 52 | 71 / 63 / 57 / 52 | 8-11 / 17-20 / 19-23 / 22-25 |
+| Deutschland 1 / 2 / 3 | 68 / 61 / 56 | 69 / 62 / 56 | 6-7 / 18-19 / 17-19 |
+| Spanien 1 / 2 / 3 | 69 / 60 / 55 | 70 / 61 / 55 | 8-11 / 16-17 / 18-19 |
+| Schweiz 1 / 2 | 61 / 55 | 62 / 55 | 5-7 / 12-13 |
+
+Die Reservevereine liegen 1.5 bis 2.5 Punkte über dem Ziel, erlaubt sind 3.
+
+### B-11 Jugendjahrgänge nach Region
+- **Offen war:** Wie stark Region und Akademie auf neue Jahrgänge wirken.
+- **Neu:** Akademiestufe plus Talentfaktor der Region bestimmen, wer im Land eher die besseren Talente bekommt. Eine Region mit Faktor 1.15 zählt wie knapp eine Akademiestufe mehr. Der Landesschnitt ändert sich nicht.
 
 ## 4. Technik
 
@@ -193,17 +225,22 @@ England liegt vor Spanien, weil es im Spiel 30 Ligavereine mehr hat. Pro Jugends
 | E-22 | Matchdetails | Ereignisse und Einzelstatistiken nur für Spiele des eigenen Vereins dauerhaft. Für alle anderen bleiben Resultat und Saisonstatistik. |
 | E-23 | KI-Trainer | Sie stehen in derselben Tabelle wie der Spieler. So funktionieren Entlassungen und offene Stellen für alle gleich. |
 | E-24 | Namenslisten | Sie liegen als Datei im Code statt in jedem Spielstand. |
+| E-25 | Laufende Saison im Speicher | Beim Laden kommen nur die laufende Saison, die letzte Schlusstabelle und die aktiven Spieler in den Speicher. Älteres bleibt in der Datei. |
+| E-26 | Aufstiegsspiele | Sie gehören zum Wettbewerb der unteren Liga, als eigene K.-o.-Phase. Tore zählen zur Ligastatistik der Spieler, aber nicht zur Tabelle. |
+| E-27 | Aufstieg aus dem Reservepool | Reservevereine spielen nicht. Es steigen die stärksten Kader auf, mit etwas Zufall. |
+| E-28 | Sperren | Gelten pro Wettbewerb: 5 Verwarnungen oder Gelb-Rot = 1 Spiel, Rot = 1 bis 3. Offene Sperren verfallen am Saisonende. |
 
 ## 5. Noch offen
 
 | Frage | Wann nötig |
 |---|---|
 | Name des Spiels. «Football Manager» ist der Name eines bekannten Spiels und wohl als Marke geschützt. Die App heisst vorläufig «Fussballmanager». | vor der Veröffentlichung |
-| Einfluss von Region und Akademie auf neue Jahrgänge. Bisher verteilt die Akademiestufe nur, wer im Land die besseren Talente bekommt. | Etappe 3 |
 | Wirtschaftswerte: TV-Gelder, Sponsoring, Preisgelder, Gehälter. Die Specs nennen nur Arten, keine Beträge. Löhne und Startkonten haben seit Etappe 2 vorläufige Werte. | Etappe 5 |
-| Verletzungs- und Ereigniswahrscheinlichkeiten. Die Specs nennen nur Typen und grobe Häufigkeit. | Etappen 3 und 7 |
+| Ereigniswahrscheinlichkeiten. Die Specs nennen nur Typen und grobe Häufigkeit. | Etappe 7 |
+| Alter: Die Profis sind im Schnitt 25 Jahre alt, in der Startwelt 27. Ohne Ablösen und Gehälter bevorzugt die KI junge Spieler. | Etappe 5 |
+| Zuschauerzahlen werden noch nicht berechnet. | Etappe 5 |
+| Steigt der Verein des Spielers in den Reservepool ab, fehlt noch das Vertragsende nach E-04. | Etappe 6 |
 | Wirkung der Skillstufen ausser Taktik und Scouting. | Etappe 6 |
-| Altersverteilung: Das Modell hat mehr 20- bis 23-Jährige und weniger 24- bis 27-Jährige als die Bible. | Etappe 3 |
 
 Ich lege dafür jeweils Startwerte fest, begründe sie hier und teste sie.
 

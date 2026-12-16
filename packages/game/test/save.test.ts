@@ -3,8 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { WORLD_TABLES } from '@fm/engine';
+import { insertRows, migrate } from '@fm/db';
 import { loadMigrations, openNodeDatabase } from '@fm/db/node';
-import { CareerInputError, careerView, checkWorld, clubView, createCareer, createSave, loadSave, startClubCandidates, validateCareerOptions, type CareerOptions, type NewSave } from '../src/index.ts';
+import { CareerInputError, simulatorFor, careerView, checkWorld, clubView, createCareer, createSave, loadSave, startClubCandidates, validateCareerOptions, type CareerOptions, type NewSave } from '../src/index.ts';
 
 const directory = mkdtempSync(join(tmpdir(), 'fm-test-'));
 afterAll(() => rmSync(directory, { recursive: true }));
@@ -66,6 +67,22 @@ describe('Speichern und Laden', () => {
     expect(() => createSave(failing, loadMigrations(), save)).toThrow('Speicher voll');
     expect(db.all('SELECT COUNT(*) AS n FROM club')[0]!['n']).toBe(0);
     db.close();
+  });
+  it('öffnet einen Spielstand aus Etappe 2 und spielt ihn weiter', () => {
+    const db = openNodeDatabase();
+    migrate(db, loadMigrations().slice(0, 1));
+    const old = createCareer(options);
+    db.exec('PRAGMA foreign_keys = OFF');
+    for (const table of WORLD_TABLES) insertRows(db, table, old.world[table]);
+    db.run("INSERT INTO save_game (save_id, name, world_seed, world_generation_version, balance_version, created_at, game_date, current_season_id) VALUES ('alt', 'Alt', 'karriere', 1, 1, '2026-12-01', '2026-07-01', 2026)");
+    db.exec('PRAGMA foreign_keys = ON');
+    const simulator = simulatorFor(loadSave(db, loadMigrations()));
+    simulator.advanceUntil('2026-08-10', () => simulator.save(db));
+    const loaded = loadSave(db, loadMigrations());
+    expect(loaded.info.gameDate).toBe('2026-08-10');
+    expect(loaded.world.match.some((m) => m.status === 'played')).toBe(true);
+    expect(checkWorld(loaded.world, '2026-08-10')).toEqual([]);
+    expect(db.all('PRAGMA foreign_key_check')).toEqual([]);
   });
   it('lehnt fremde Dateien ab', () => {
     const db = openNodeDatabase();

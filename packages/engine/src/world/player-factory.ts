@@ -136,11 +136,12 @@ export class PlayerFactory {
   readonly #world: WorldTables;
   readonly #names: NameFactory;
 
-  constructor(world: WorldTables, names: NameFactory) {
+  /** `next` sind die nächsten freien Nummern. In einer leeren Welt beginnen beide bei 1. */
+  constructor(world: WorldTables, names: NameFactory, next?: { readonly playerId: number; readonly goalId: number }) {
     this.#world = world;
     this.#names = names;
-    this.#nextId = world.player.reduce((max, p) => Math.max(max, p.playerId), 0) + 1;
-    this.#nextGoalId = world.player_career_goal.reduce((max, g) => Math.max(max, g.goalId), 0) + 1;
+    this.#nextId = next?.playerId ?? world.player.reduce((max, p) => Math.max(max, p.playerId), 0) + 1;
+    this.#nextGoalId = next?.goalId ?? world.player_career_goal.reduce((max, g) => Math.max(max, g.goalId), 0) + 1;
   }
 
   create(spec: PlayerSpec, rng: Rng): number {

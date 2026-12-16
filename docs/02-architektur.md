@@ -22,7 +22,7 @@ Die Simulation läuft in einem eigenen Thread (Web Worker). Die Oberfläche blei
 | `packages/config` | Alle Balancing-Werte | nichts |
 | `packages/engine` | Spielregeln, reine Berechnung | config |
 | `packages/db` | Schema, Migrationen, Repositories | config |
-| `packages/game` | Karrierestart, Spielstände, Ansichten, Weltprüfung, ab Etappe 3 der Simulator | engine, db, config |
+| `packages/game` | Karrierestart, Spielstände, Ansichten, Weltprüfung, der Simulator | engine, db, config |
 | `apps/web` | React-Oberfläche und Hintergrund-Worker | nur Befehle und Ansichten aus game |
 
 ## 2. Technik und Begründung
@@ -36,7 +36,7 @@ Die Simulation läuft in einem eigenen Thread (Web Worker). Die Oberfläche blei
 | Code | GitHub mit automatischen Tests | Jeder Stand ist geprüft |
 | Cloud | Supabase, ab Etappe 8 | Login und Sicherung der ganzen Datei, keine Spiellogik |
 
-**Warum nicht alles in Supabase?** Eine Saison erzeugt rund 130'000 Spieler-Match-Zeilen pro Spielstand, und jeder simulierte Tag bräuchte viele Netzwerkabfragen. Als Datei ist ein Spielstand nach 30 Saisons rund 78 MB gross, komprimiert 18 MB (gemessen mit `npm run measure:save`).
+**Warum nicht alles in Supabase?** Eine Saison erzeugt rund 130'000 Spieler-Match-Zeilen pro Spielstand, und jeder simulierte Tag bräuchte viele Netzwerkabfragen. Als Datei ist ein Spielstand nach 30 Saisons rund 77 MB gross (gemessen mit `npm run simulate -- 30 langzeit --save`, noch ohne Buchungen und Nachrichten).
 
 ### Risiken beim Speichern im Browser
 - Vorgesehen ist der Speichermodus `opfs-sahpool`. Er braucht keine speziellen Server-Header und läuft laut SQLite-Dokumentation ab Safari 16.4.
@@ -67,17 +67,22 @@ Jeder Wert hat genau eine Besitzerin. Nur sie schreibt ihn. Andere Engines lesen
 
 ### Schnittstelle
 
-```ts
-interface Engine<Events> {
-  /** Berechnet Änderungen für einen Tag. Verändert die Welt nicht selbst. */
-  onDay(world: ReadonlyWorld, context: DayContext): Change[];
-  /** Reagiert auf Meldungen anderer Engines vom selben Tag. */
-  on(event: Events, world: ReadonlyWorld, context: DayContext): Change[];
-}
-interface DayContext { date: string; config: GameBalanceConfig; rng: (...key: (string | number)[]) => Rng }
-```
+Engines sind reine Funktionen: Sie bekommen Werte, rechnen und geben Ergebnisse zurück. Sie kennen keine Datenbank. Nur die World Generation hängt neue Zeilen direkt an die Welttabellen an. Der Simulator in `packages/game/src/simulation` liest die Werte, ruft die Engine und schreibt das Ergebnis.
 
-Der Simulator wendet die Änderungen an und prüft, dass jede Engine nur eigene Werte ändert. Ein Entscheid des Menschen und einer der KI laufen über denselben Befehl, zum Beispiel `MakeTransferOffer`. So gelten für beide dieselben Regeln.
+| Datei | Aufgabe |
+|---|---|
+| `simulator.ts` | Tagesablauf, Speichern |
+| `store.ts` | Weltzustand, merkt sich neue, geänderte und gelöschte Zeilen |
+| `context.ts` | Datum und Nachschlagewerke der laufenden Saison |
+| `competitions.ts` | Spielpläne, Auslosung, Split, Aufstiegsspiele |
+| `match-day.ts` | Aufstellung, Spiel, Statistik, Sperren, Form, Moral, Chemie |
+| `daily.ts` | Erholung, Training, Entwicklung, späte Verpflichtungen |
+| `squads.ts` | Verträge, Rollen, Kapitän |
+| `season.ts` | Saisonabschluss und neue Saison |
+
+Geplant war, dass Engines Änderungslisten zurückgeben und der Simulator den Besitz jeder Änderung prüft. Das wäre bei rund 4900 Spielen pro Saison langsamer und unübersichtlicher. Der Besitz der Werte aus der Tabelle oben gilt weiter, wird aber nicht automatisch geprüft.
+
+`LiveMatch` spielt ein Spiel Minute für Minute und erlaubt Wechsel und Taktikänderungen dazwischen. Schnelle Simulation und Ticker nutzen denselben Code. Ab Etappe 4 laufen Entscheide des Menschen und der KI über dieselben Befehle.
 
 ### Kritische Abhängigkeiten
 
@@ -122,7 +127,7 @@ Die Datei liegt auf dem Gerät des Spielers. Wer sie mit Spezialwerkzeug öffnet
 | Karriere starten: Welt erzeugen, speichern, anzeigen (264 Vereine, rund 10'300 Spieler) | unter 5 s, gemessen 3.5 bis 4 s in Chrome auf zwei Kernen |
 | Ein Tag ohne Spiele | unter 50 ms |
 | Ein Spieltag mit rund 115 Spielen | unter 500 ms |
-| Eine ganze Saison | unter 60 s |
+| Eine ganze Saison | unter 60 s, gemessen in Node rund 10 s, mit täglichem Speichern bis 20 s. Im Browser noch nicht gemessen |
 | Spielstand laden | unter 2 s |
 
 Alle Spiele nutzen dieselbe Stärkeberechnung. Für fremde Spiele werden Details nur gezählt, nicht gespeichert. KI-Vereine planen Transfers wöchentlich statt täglich, gestaffelt nach Verein.

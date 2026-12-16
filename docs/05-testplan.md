@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Schnell | Formeln, Regeln, Schema, Typen | jeder Push | Sekunden |
 | Saison | Eine Saison, alle Ligen, 3 Seeds | jeder Push ab Etappe 3 | höchstens 3 Minuten |
-| Langzeit | 30 Saisons, 3 Seeds | jede Nacht ab Etappe 3 | im Hintergrund |
+| Langzeit | 30 Saisons, 3 Seeds (`npm run simulate`) | jeden Montag auf GitHub, sobald Etappe 3 auf `main` ist, und vor jedem Etappenende | 5 bis 10 Minuten je Seed |
 | Release | 50 Saisons, 10 Managertypen, Klicktest im Browser | vor jeder Veröffentlichung | im Hintergrund |
 
 Eine Etappe ist erst fertig, wenn alle Stufen bis dahin grün sind. Jeder gefundene Fehler bekommt zuerst einen Test.
@@ -34,10 +34,17 @@ Eine Etappe ist erst fertig, wenn alle Stufen bis dahin grün sind. Jeder gefund
 | T-17 | Schlusstabellen 2025/26 gehen auf und passen zu den heutigen Ligen |
 | T-18 | Spielstand übersteht Schliessen und Öffnen ohne Unterschied, ein Abbruch hinterlässt keinen halben Stand |
 | T-19 | Klicktest im Browser (`npm run test:browser`), Handy- und Desktopgrösse |
+| T-50 | Spielpläne aller Ligen: jeder gegen jeden, Heimrecht ausgeglichen, höchstens drei Heim- oder Auswärtsspiele in Folge |
+| T-51 | Aufstiegsspiele und Relegation für alle Formate |
+| T-52 | Match Engine: Tore, Wechsel, Platzverweise, Verlängerung und Elfmeterschiessen sind in sich stimmig |
+| T-53 | Entwicklung überschreitet nie das Potenzial, Moral läuft nie davon |
+| T-54 | KI-Kaderplanung: 22 bis 26 Spieler, niemand unterschreibt zweimal |
+| T-55 | Spielstände aus Etappe 2 lassen sich öffnen und weiterspielen |
+| T-56 | Scheitert eine Speicherung, bleibt der letzte Tag ganz und nichts geht verloren |
 
-Schon aktiv aus Abschnitt 3: T-20, T-21, T-22, T-23, T-26, T-27, T-29. T-24, T-25 und T-28 brauchen Spiele und Buchungen.
+Schon aktiv aus Abschnitt 3: T-20, T-21, T-22, T-23, T-26, T-27, T-29 und seit Etappe 3 T-24 und T-28. T-25 braucht Buchungen (Etappe 5).
 
-## 3. Weltprüfungen (ab Etappe 2, nach jedem simulierten Tag im Testlauf)
+## 3. Weltprüfungen (ab Etappe 2, im Testlauf am Monatsanfang, im Langzeitlauf an jedem Saisonende)
 
 | Nr. | Regel |
 |---|---|
@@ -64,7 +71,7 @@ Die Zielwerte sind Startwerte. Änderungen werden in `01-entscheidungen.md` begr
 | T-33 | Sieg des klaren Aussenseiters (−10) | 8 bis 18 % |
 | T-34 | Gleiches Team mit Chemie 90 statt 30 | mindestens 6 Punkte mehr pro Saison |
 | T-35 | Verletzte pro Kader im Schnitt | 1 bis 3 |
-| T-36 | Pokalsieger aus einer unteren Liga | kommt vor, unter 15 % |
+| T-36 | Pokalsieger aus einer unteren Liga | kommt vor, unter 15 % (gemessen 2 bis 5 von 120) |
 | T-37 | Gute Taktik mit schwachem Kader gegen schlechte Taktik mit gutem Kader | beide Reihenfolgen möglich |
 
 ## 5. Langzeitwerte (30 Saisons)
@@ -72,7 +79,7 @@ Die Zielwerte sind Startwerte. Änderungen werden in `01-entscheidungen.md` begr
 | Nr. | Messung | Ziel |
 |---|---|---|
 | T-40 | Ø Overall je Ligastufe | höchstens 3 Punkte Abweichung vom Ziel |
-| T-41 | Spieler mit Overall 90+ gleichzeitig | 1 bis 15 |
+| T-41 | Spieler mit Overall 90+ gleichzeitig | im Schnitt von zehn Saisons 1 bis 15, nie über 20 |
 | T-49 | Toptalente je Land in 30 Saisons folgen der Erwartung aus B-06, Rangfolge der ersten fünf Länder ±2 Plätze |
 | T-42 | Aktive Profis | ±5 % der Startwelt |
 | T-43 | Zahlungsunfähige Vereine pro Saison | unter 2 % |

@@ -76,7 +76,7 @@ export const playerConfig = {
   secondaryPositionMaxMalus: 2,
   potentialClasses: POTENTIAL_CLASSES,
   /** Weltweite Anteile in Prozent je Jugendjahrgang (B-03). Pro Land verschoben durch nationConfig, der Weltschnitt bleibt. */
-  youthPotentialShare: { average: 80, solid: 14.5, aboveAverage: 4.05, veryTalented: 1.02, exceptional: 0.39, generational: 0.04 },
+  youthPotentialShare: { average: 78.4, solid: 15.3, aboveAverage: 4.85, veryTalented: 1.15, exceptional: 0.27, generational: 0.03 },
   /** Ziel-Overall je Ligastufe (Bible 3.1). Stufe 5 = Reservepool. */
   tierAverageOverall: { 1: 68, 2: 62, 3: 56, 4: 51, 5: 46 } as Record<number, number>,
   /** Alter der Profikader in Prozent (Bible 3.3). */

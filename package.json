@@ -1,7 +1,7 @@
 {
   "name": "football-manager",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -16,6 +16,8 @@
     "check": "npm run typecheck && npm test",
     "calibrate:population": "node tools/calibrate-population.ts",
     "calibrate:career": "node tools/calibrate-career.ts",
+    "simulate": "node tools/simulate.ts",
+    "calibrate:match": "node tools/calibrate-match.ts",
     "inspect:world": "node tools/inspect-world.ts",
     "measure:save": "node tools/measure-save.ts",
     "dev": "npm run dev -w @fm/web",
