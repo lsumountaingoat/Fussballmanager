@@ -1,0 +1,145 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { AdvanceResult, CareerView } from '@fm/game';
+import { game } from '../client.ts';
+import { CalendarPage } from '../pages/CalendarPage.tsx';
+import { ClubPage } from '../pages/ClubPage.tsx';
+import { Competitions } from '../pages/Competitions.tsx';
+import { Dashboard } from '../pages/Dashboard.tsx';
+import { Inbox } from '../pages/Inbox.tsx';
+import { Matchday } from '../pages/Matchday.tsx';
+import { PlayerPage } from '../pages/PlayerPage.tsx';
+import { SquadPage } from '../pages/SquadPage.tsx';
+import { TacticsPage } from '../pages/TacticsPage.tsx';
+import { Crest } from './Crest.tsx';
+import { date } from './format.ts';
+import { NavContext, type Nav, type Route } from './kit.tsx';
+
+const SECTIONS = [
+  ['dashboard', 'Dashboard'], ['inbox', 'Inbox'], ['squad', 'Kader'], ['tactics', 'Taktik'], ['competitions', 'Wettbewerbe'], ['club', 'Verein'],
+] as const;
+type Section = (typeof SECTIONS)[number][0];
+
+const sectionOf = (route: Route): Section | null => (route.name === 'player' ? 'squad' : route.name === 'calendar' || route.name === 'match' ? null : route.name);
+
+const ICON: Record<Section, string> = {
+  dashboard: 'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  inbox: 'M4 5h16v11h-5l-1 3h-4l-1-3H4zM4 12h5l1 2h4l1-2h5',
+  squad: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8 0a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM3 19c0-3 3-5 6-5s6 2 6 5zm13-4c3 0 5 1.5 5 4h-4',
+  tactics: 'M3 5h18v14H3zM12 5v14M3 12h4M17 12h4M9 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0',
+  competitions: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8',
+  club: 'M5 4h14v8c0 4-3 7-7 8-4-1-7-4-7-8z',
+};
+const Icon = ({ section }: { section: Section }) => <svg aria-hidden viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ICON[section]} /></svg>;
+
+interface Notice { readonly text: string; readonly action?: { readonly label: string; readonly route: Route } }
+
+export function Game({ view, onHome, onExport, onError }: { view: CareerView; onHome: () => void; onExport: () => void; onError: (e: unknown) => void }) {
+  const [stack, setStack] = useState<readonly Route[]>([{ name: 'dashboard' }]);
+  const [version, setVersion] = useState(0);
+  const [running, setRunning] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [head, setHead] = useState<{ date: string; unread: number; match: boolean }>({ date: view.gameDate, unread: 0, match: false });
+  const pause = useRef(false);
+  const route = stack.at(-1)!;
+  const bump = useCallback(() => setVersion((v) => v + 1), []);
+
+  const go = useCallback((next: Route) => {
+    setStack((s) => (next.name === 'player' || (next.name === 'club' && next.id !== undefined) ? [...s, next] : [next]));
+    scrollTo(0, 0);
+  }, []);
+  const back = useCallback(() => setStack((s) => (s.length > 1 ? s.slice(0, -1) : [{ name: 'dashboard' }])), []);
+  const nav: Nav = useMemo(() => ({ route, go, back, version, bump, busy: running }), [route, go, back, version, bump, running]);
+
+  // Kopfzeile: Datum, ungelesene Nachrichten und ob heute gespielt wird.
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.all([game.dashboard(), game.inbox()]).then(([d, inbox]) => { if (!cancelled) setHead({ date: d.date, unread: inbox.filter((m) => !m.read).length, match: d.next?.daysAway === 0 }); }, onError);
+    return () => { cancelled = true; };
+  }, [version, onError]);
+
+  const handleStop = useCallback((result: AdvanceResult) => {
+    const { stop } = result;
+    if (!stop) return;
+    if (stop.type === 'match') { setNotice({ text: 'Spieltag. Die Zeit steht still, bis du gespielt hast.' }); setStack([{ name: 'match' }]); scrollTo(0, 0); }
+    else if (stop.type === 'injury') setNotice({ text: `${stop.name} fällt aus, rund ${stop.days} Tage.`, action: { label: 'Zum Spieler', route: { name: 'player', id: stop.playerId } } });
+    else setNotice({ text: `Eine neue Saison beginnt: ${stop.season}/${String(stop.season + 1).slice(2)}.`, action: { label: 'Zum Dashboard', route: { name: 'dashboard' } } });
+  }, []);
+
+  const advance = async (days: number, keepGoing: boolean): Promise<void> => {
+    if (running) return;
+    setRunning(true);
+    setNotice(null);
+    pause.current = false;
+    try {
+      do {
+        const result = await game.advance(days);
+        bump();
+        if (result.stop) { handleStop(result); break; }
+      } while (keepGoing && !pause.current);
+    } catch (e) { onError(e); } finally { setRunning(false); }
+  };
+
+  const matchToday = head.match || route.name === 'match';
+  const onMatch = route.name === 'match';
+  return (
+    <NavContext.Provider value={nav}>
+      <div className="md:grid md:min-h-screen md:grid-cols-[220px_minmax(0,1fr)]">
+        <aside className="hidden border-r border-line bg-surface md:block" aria-label="Hauptmenü">
+          <div className="sticky top-0 flex h-screen flex-col p-3">
+            <div className="mb-4 flex items-center gap-3 p-2"><Crest seed={view.club.crestSeed} primary={view.club.primaryColor} secondary={view.club.secondaryColor} label={view.club.shortName} size={44} /><div className="min-w-0"><p className="truncate font-extrabold leading-tight">{view.club.name}</p><p className="truncate text-sm text-muted">{view.manager.name}</p></div></div>
+            <nav className="flex-1 space-y-1">
+              {SECTIONS.map(([key, label]) => (
+                <button key={key} disabled={onMatch && false} onClick={() => go(key === 'competitions' ? { name: 'competitions' } : key === 'club' ? { name: 'club' } : { name: key })} aria-current={sectionOf(route) === key ? 'page' : undefined}
+                  className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left font-bold ${sectionOf(route) === key ? 'bg-raised text-ink' : 'text-muted hover:bg-raised'}`}>
+                  <Icon section={key} /><span className="flex-1">{label}</span>{key === 'inbox' && head.unread > 0 && <span className="num rounded-full bg-primary px-2 text-xs font-extrabold text-[#07170e]" aria-label={`${head.unread} ungelesen`}>{head.unread}</span>}
+                </button>
+              ))}
+            </nav>
+            <div className="space-y-1 border-t border-line pt-3"><button className="min-h-11 w-full rounded-xl px-3 text-left text-muted hover:bg-raised" onClick={onExport}>Als Datei sichern</button><button className="min-h-11 w-full rounded-xl px-3 text-left text-muted hover:bg-raised" onClick={onHome}>Hauptmenü</button></div>
+          </div>
+        </aside>
+        <div className="min-w-0 pb-24 md:pb-8">
+          <header className="sticky top-0 z-10 border-b border-line bg-ground/95 backdrop-blur">
+            <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2 px-3 py-2">
+              <button className="min-h-11 rounded-lg px-2 text-left" onClick={() => go({ name: 'calendar' })} aria-label={`Kalender öffnen, heute ist der ${date(head.date)}`}><span className="block text-xs text-muted">Heute</span><span className="num block font-extrabold leading-tight">{date(head.date)}</span></button>
+              <div className="ml-auto flex flex-wrap items-center gap-2" role="group" aria-label="Zeitsteuerung">
+                {running ? <button className="btn btn-primary min-h-11" onClick={() => { pause.current = true; }}>Pause</button> : matchToday ? (
+                  <button className="btn btn-primary min-h-11" disabled={onMatch} onClick={() => go({ name: 'match' })}>Zum Spieltag</button>
+                ) : <button className="btn btn-primary min-h-11" onClick={() => void advance(7, true)}>Weiter</button>}
+                <button className="btn btn-quiet min-h-11" disabled={running || matchToday} onClick={() => void advance(1, false)}>Tag</button>
+                <button className="btn btn-quiet min-h-11" disabled={running || matchToday} onClick={() => void advance(7, false)}>Woche</button>
+                <details className="relative md:hidden"><summary className="grid min-h-11 min-w-11 list-none place-items-center rounded-lg border border-line" aria-label="Menü">⋯</summary><div className="absolute right-0 z-20 mt-1 w-52 rounded-xl border border-line bg-surface p-1 shadow-xl"><button className="min-h-11 w-full rounded-lg px-3 text-left hover:bg-raised" onClick={onExport}>Als Datei sichern</button><button className="min-h-11 w-full rounded-lg px-3 text-left hover:bg-raised" onClick={onHome}>Hauptmenü</button></div></details>
+              </div>
+            </div>
+            {running && <div className="h-1 overflow-hidden bg-raised" role="status" aria-label="Zeit läuft"><div className="h-full w-1/3 bg-primary" style={{ animation: 'slide 1.2s ease-in-out infinite' }} /></div>}
+          </header>
+          {notice && (
+            <div role="status" className="mx-auto mt-3 flex max-w-5xl flex-wrap items-center gap-3 rounded-xl bg-warn px-4 py-3 font-semibold text-[#2b1d00]">
+              <span className="min-w-0 flex-1">{notice.text}</span>
+              {notice.action && <button className="btn min-h-10 border border-current/50" onClick={() => { go(notice.action!.route); setNotice(null); }}>{notice.action.label}</button>}
+              <button className="btn min-h-10 border border-current/50" onClick={() => setNotice(null)}>Schliessen</button>
+            </div>
+          )}
+          <main className="mx-auto max-w-5xl px-3 pt-5 md:px-5" key={route.name === 'player' ? `p${route.id}` : route.name === 'club' ? `c${route.id ?? 'own'}` : route.name}>
+            {route.name === 'dashboard' && <Dashboard />}
+            {route.name === 'inbox' && <Inbox />}
+            {route.name === 'squad' && <SquadPage />}
+            {route.name === 'player' && <PlayerPage id={route.id} />}
+            {route.name === 'tactics' && <TacticsPage />}
+            {route.name === 'competitions' && <Competitions initial={route.key} />}
+            {route.name === 'club' && <ClubPage id={route.id} />}
+            {route.name === 'calendar' && <CalendarPage />}
+            {route.name === 'match' && <Matchday />}
+          </main>
+        </div>
+      </div>
+      <nav aria-label="Hauptmenü" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-6 border-t border-line bg-surface md:hidden">
+        {SECTIONS.map(([key, label]) => (
+          <button key={key} onClick={() => go({ name: key })} aria-current={sectionOf(route) === key ? 'page' : undefined} className={`relative flex min-h-[60px] flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${sectionOf(route) === key ? 'text-primary' : 'text-muted'}`}>
+            <Icon section={key} />{label === 'Wettbewerbe' ? 'Liga' : label}{key === 'inbox' && head.unread > 0 && <span className="num absolute right-3 top-1.5 rounded-full bg-primary px-1.5 text-[10px] font-extrabold text-[#07170e]" aria-label={`${head.unread} ungelesen`}>{head.unread}</span>}
+          </button>
+        ))}
+      </nav>
+    </NavContext.Provider>
+  );
+}

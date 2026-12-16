@@ -1,6 +1,7 @@
 import { chemistryConfig, injuryConfig, matchConfig, suspensionConfig, type Attribute, type Formation, type Mentality, type PlayingStyle } from '@fm/config';
+import { FORMATION_SLOTS } from '@fm/config';
 import {
-  chemistryTarget, nextChemistry, nextForm, nextMorale, round, selectLineup, shiftMentality, simulateMatch,
+  chemistryTarget, fitnessFactor, nextChemistry, nextForm, nextMorale, overallAt, round, selectLineup, shiftMentality, simulateMatch,
   type Instructions, type MatchPlayer, type MatchResult, type MatchRow, type MatchTeam, type PlayerLine, type Tactic,
 } from '@fm/engine';
 import { ageOn } from '../calendar-age.ts';
@@ -21,7 +22,9 @@ function playMatch(sim: SimulationContext, match: MatchRow): void {
   const home = buildTeam(sim, match, match.homeClubId, match.awayClubId, competitionId);
   const away = buildTeam(sim, match, match.awayClubId, match.homeClubId, competitionId);
   const decider = deciderOf(sim, match);
-  const result = simulateMatch({ home, away, neutral: match.neutralVenue === 1, rng: sim.rng('match', match.matchId), detailed, ...(decider ? { decider } : {}) });
+  const played = sim.userResults.get(match.matchId);
+  sim.userResults.delete(match.matchId);
+  const result = played ?? simulateMatch({ home, away, neutral: match.neutralVenue === 1, rng: sim.rng('match', match.matchId), detailed, ...(decider ? { decider } : {}) });
   record(sim, match, result, competitionId, detailed);
 }
 
@@ -46,6 +49,9 @@ function tacticOf(sim: SimulationContext, clubId: number): { tactic: Tactic; row
   return { tactic, row };
 }
 
+/** Nach einer Änderung der Taktik des Spielers muss die gemerkte Fassung weg. */
+export function forgetTactic(sim: SimulationContext, clubId: number): void { CACHE.get(sim)?.delete(clubId); }
+
 export function matchPlayer(sim: SimulationContext, playerId: number): MatchPlayer {
   const { store } = sim;
   const p = store.player.get(playerId)!;
@@ -56,7 +62,12 @@ export function matchPlayer(sim: SimulationContext, playerId: number): MatchPlay
   };
 }
 
-function buildTeam(sim: SimulationContext, match: MatchRow, clubId: number, opponentId: number, competitionId: number): MatchTeam {
+/** Rahmen eines Spiels für den Spieler: Mannschaftsteile werden wie für die KI gebaut, die Aufstellung kommt aus `lineup_slot`. */
+export function buildMatchTeam(sim: SimulationContext, match: MatchRow, clubId: number, opponentId: number, competitionId: number, coach: boolean | null = true): MatchTeam {
+  return buildTeam(sim, match, clubId, opponentId, competitionId, coach);
+}
+
+function buildTeam(sim: SimulationContext, match: MatchRow, clubId: number, opponentId: number, competitionId: number, humanCoach: boolean | null = null): MatchTeam {
   const { store } = sim;
   const { tactic, row } = tacticOf(sim, clubId);
   const profile = store.world.club_ai_profile.find((p) => p.clubId === clubId)!;
@@ -79,13 +90,50 @@ function buildTeam(sim: SimulationContext, match: MatchRow, clubId: number, oppo
   const weights = matchConfig.lineup.importance;
   const isPlayoff = sim.stages.get(match.stageId)!.stageOrder >= PLAYOFF_ORDER;
   const importance = match.tieId === null ? weights.league : isPlayoff ? weights.playoff : gap >= weights.cupGap ? weights.cupAgainstWeaker : weights.cup;
-  const { lineup, bench } = selectLineup({ players: pool, formation: tactic.formation, rotation: profile.squadRotation, importance, rng: sim.rng('lineup', match.matchId, clubId) });
+  const automatic = (): ReturnType<typeof selectLineup> => selectLineup({ players: pool, formation: tactic.formation, rotation: profile.squadRotation, importance, rng: sim.rng('lineup', match.matchId, clubId) });
+  const chosen = humanCoach === null ? null : humanLineup(sim, clubId, tactic.formation, pool, automatic);
+  const { lineup, bench } = chosen ?? automatic();
   const { adaptFromGap } = matchConfig.coaching;
-  const mentality = shiftMentality(tactic.mentality, gap > adaptFromGap ? 1 : gap < -adaptFromGap ? -1 : 0);
+  // Die KI passt die Grundhaltung dem Kräfteverhältnis an. Wer selbst führt, bestimmt sie.
+  const mentality = humanCoach === null ? shiftMentality(tactic.mentality, gap > adaptFromGap ? 1 : gap < -adaptFromGap ? -1 : 0) : tactic.mentality;
   return {
     clubId, tactic: { ...tactic, mentality }, chemistry: row.chemistry, familiarity: store.world.tactic_familiarity.find((f) => f.clubId === clubId && f.formation === tactic.formation)?.value ?? 20,
-    medicalLevel: store.facilities.get(clubId)!['medical']!, tacticalRisk: profile.tacticalRisk, lineup, bench, aiCoach: true,
+    medicalLevel: store.facilities.get(clubId)!['medical']!, tacticalRisk: profile.tacticalRisk, lineup, bench, aiCoach: humanCoach ?? true,
   };
+}
+
+/**
+ * Aufstellung aus `lineup_slot`. Fehlt jemand (verletzt, gesperrt, nicht mehr im Kader), springt der beste verfügbare Spieler ein.
+ * Ohne gespeicherte Aufstellung gibt es null: dann stellt der Assistent auf (Automatik).
+ */
+function humanLineup(sim: SimulationContext, clubId: number, formation: Tactic['formation'], pool: readonly MatchPlayer[], automatic: () => ReturnType<typeof selectLineup>): ReturnType<typeof selectLineup> | null {
+  const slots = sim.store.world.lineup_slot.filter((l) => l.clubId === clubId).sort((a, b) => a.slot - b.slot);
+  if (slots.length === 0) return null;
+  const available = new Map(pool.map((p) => [p.playerId, p]));
+  const used = new Set<number>();
+  const take = (id: number | undefined): MatchPlayer | null => {
+    const player = id === undefined ? undefined : available.get(id);
+    if (!player || used.has(player.playerId)) return null;
+    used.add(player.playerId);
+    return player;
+  };
+  const positions = FORMATION_SLOTS[formation];
+  const picks = positions.map((_, i) => take(slots.find((l) => l.slot === i + 1)?.playerId));
+  const lineup = positions.map((position, i) => {
+    if (picks[i]) return { player: picks[i]!, position };
+    // Ersatz für einen Ausfall: der Stärkste, der noch frei ist. Der Torwart nur im Tor.
+    const rest = [...available.values()].filter((p) => !used.has(p.playerId) && (position === 'TW') === (p.primary === 'TW'));
+    const best = rest.sort((a, b) => overallAt(b, position) * fitnessFactor(b.fitness) - overallAt(a, position) * fitnessFactor(a.fitness) || a.playerId - b.playerId)[0];
+    if (!best) return null;
+    used.add(best.playerId);
+    return { player: best, position };
+  }).filter((x): x is { player: MatchPlayer; position: (typeof positions)[number] } => x !== null);
+  if (lineup.length < positions.length) return automatic();
+  const bench = slots.filter((l) => l.slot > 11).map((l) => take(l.playerId)).filter((p): p is MatchPlayer => p !== null);
+  const fill = [...available.values()].filter((p) => !used.has(p.playerId)).sort((a, b) => b.overall * fitnessFactor(b.fitness) - a.overall * fitnessFactor(a.fitness) || a.playerId - b.playerId);
+  if (!bench.some((p) => p.primary === 'TW')) { const keeper = fill.find((p) => p.primary === 'TW'); if (keeper) { bench.push(keeper); used.add(keeper.playerId); } }
+  for (const p of fill) { if (bench.length >= matchConfig.benchSize) break; if (!used.has(p.playerId)) { bench.push(p); used.add(p.playerId); } }
+  return { lineup, bench: bench.slice(0, matchConfig.benchSize) };
 }
 
 function record(sim: SimulationContext, match: MatchRow, result: MatchResult, competitionId: number, detailed: boolean): void {

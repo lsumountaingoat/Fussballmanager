@@ -9,3 +9,7 @@ export * from './simulation/simulator.ts';
 export * from './simulation/store.ts';
 export { matchPlayer } from './simulation/match-day.ts';
 export { standingOf } from './simulation/competitions.ts';
+export * from './play/commands.ts';
+export * from './play/matchday.ts';
+export * from './play/screens.ts';
+export * from './play/session.ts';

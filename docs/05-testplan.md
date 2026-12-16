@@ -89,6 +89,19 @@ Die Zielwerte sind Startwerte. Änderungen werden in `01-entscheidungen.md` begr
 | T-47 | Grösse des Spielstands | unter 120 MB |
 | T-48 | Dauer einer Saison | unter 60 s |
 
+### Spielbare Version (Etappe 4)
+
+| Nr. | Test | Erwartung |
+|---|---|---|
+| T-60 | Zeit läuft nur bis vor das eigene Spiel | Stopp `match`, Spiel noch offen |
+| T-61 | Verletzung eines Stammspielers hält an | Stopp `injury`, Nachricht in der Inbox |
+| T-62 | Ganze Saison über `advance` und Schnellspiel | `checkWorld`/`checkSeason` leer, Neuladen gleich |
+| T-63 | Aufstellung prüfen, Automatik, Ersatz, Formationswechsel | Fehler bei ungültiger Aufstellung |
+| T-64 | Ticker mit Eingriffen | ohne Eingriff gleich wie Schnellspiel |
+| T-65 | Neu laden mitten in der Saison | gleicher Verlauf |
+| T-66 | Kein Potenzial in Ansichten | Ansichten unabhängig vom verdeckten Potenzial |
+| B-10 | Browser: alle Bereiche, Profil, Taktik, Spieltag mit Wechsel, Bericht, Neustart, Export, Import, zweiter Tab (Handy und Computer) | besteht |
+
 ## 6. Managertypen für den Release-Test
 
 Zehn automatische Manager spielen je zehn Saisons: je einer pro Skillkategorie, ein ausgewogener, ein passiver und ein absichtlich schlechter. Erwartung: Jede Spezialisierung kann erfolgreich sein, keine gewinnt deutlich häufiger, der schlechte Manager wird entlassen.

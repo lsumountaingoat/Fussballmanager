@@ -244,6 +244,15 @@ Die Reservevereine liegen 1.5 bis 2.5 Punkte über dem Ziel, erlaubt sind 3.
 
 Ich lege dafür jeweils Startwerte fest, begründe sie hier und teste sie.
 
+## Etappe 4: Entscheidungen zur Bedienung
+
+- Gespeichert wird einmal pro Befehl oder Zeitsprung, nicht pro Tag.
+- Automatik bedeutet: keine Zeilen in `lineup_slot`, der Assistent stellt auf. Eine eigene Aufstellung steht in `lineup_slot`, fehlende Spieler werden automatisch ersetzt.
+- Der Co-Trainer ist ein Schalter (`aiCoach`); das eigene Team bekommt keine KI-Mentalitätswechsel.
+- Kein neuer Migrationsschritt: `lineup_slot` und `inbox_message` gab es schon in 0001.
+- Noch nicht umgesetzte Bereiche (Training, Scouting, Transfers, Manager, Welt), die Potenzialspalte, Vorstandszufriedenheit und Attribute fremder Spieler fehlen sichtbar nicht, statt vorgetäuscht zu werden (Etappe 5/6). Standardsituationen und Teamansprache sind noch offen.
+- Automatische Stopps: Spieltag, Verletzung eines Stammspielers, Saisonende. Weitere Stopps folgen mit ihren Systemen.
+
 ## Quellen
 
 - [2026-27 English Football League](https://en.wikipedia.org/wiki/2026%E2%80%9327_English_Football_League), [Championship-Playoffs mit sechs Teams](https://www.skysports.com/football/news/12040/13515549/championship-play-offs-efl-confirms-expansion-from-four-to-six-teams-from-2026-27-season-onwards), [League Two](https://ontourfootball.com/news/league-two-promotion-and-relegation-explained-the-play-off-rules-and-the-road-from-the-national-league)

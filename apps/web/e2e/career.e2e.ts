@@ -37,9 +37,35 @@ async function startCareer(page: Page, first: string, league: string): Promise<s
   await page.locator('#last-name').fill('Testerin');
   await page.getByText(league, { exact: true }).click();
   await page.getByRole('button', { name: 'Karriere starten' }).click();
-  await page.getByRole('button', { name: 'Hauptmenü' }).waitFor({ timeout: 60_000 });
+  await page.locator('aside, nav[aria-label="Hauptmenü"]').getByRole('button', { name: /^Dashboard/ }).waitFor({ timeout: 60_000 });
+  await page.locator('main h1').waitFor();
   await idle(page);
-  return (await page.locator('h1').textContent())!;
+  return (await page.locator('main h1').textContent())!;
+}
+
+/** Auf dem Handy liegt das Hauptmenü hinter dem Menü-Knopf, am Computer in der Seitenleiste. */
+async function mainMenu(page: Page): Promise<void> {
+  const more = page.getByLabel('Menü', { exact: true });
+  const home = page.getByRole('button', { name: 'Hauptmenü', exact: true });
+  if (!(await home.isVisible()) && (await more.isVisible())) await more.click();
+  await home.click();
+}
+const section = async (page: Page, name: string): Promise<void> => { await page.locator('aside, nav[aria-label="Hauptmenü"]').getByRole('button', { name: new RegExp(`^${name}`) }).click(); await idle(page); };
+const settled = async (page: Page): Promise<void> => { await page.waitForFunction(`![...document.querySelectorAll('button')].some((b) => b.textContent === 'Pause' && b.closest('header'))`, undefined, { timeout: 120_000 }); };
+
+/** Lässt die Zeit laufen, bis der Spieltag da ist. Verletzungen halten unterwegs an. */
+async function toMatchday(page: Page): Promise<void> {
+  for (let i = 0; i < 80; i++) {
+    if ((await page.locator('main h1').textContent()) === 'Spieltag') return;
+    const next = page.getByRole('button', { name: 'Weiter', exact: true });
+    if (await next.count() === 0) throw new Error('Weder Spieltag noch Weiter-Knopf');
+    await next.click();
+    await settled(page);
+    const go = page.getByRole('button', { name: 'Zum Spieltag' });
+    if (await go.isEnabled().catch(() => false)) await go.click();
+    await page.waitForTimeout(150);
+  }
+  throw new Error('Kein Spieltag erreicht');
 }
 
 async function journey(context: BrowserContext, mode: 'persistent' | 'snapshot', label: string): Promise<void> {
@@ -64,15 +90,76 @@ async function journey(context: BrowserContext, mode: 'persistent' | 'snapshot',
   const started = performance.now();
   const club = await startCareer(page, 'Nora', 'Talliga');
   console.log(`${label}: Karriere bei «${club}» in ${((performance.now() - started) / 1000).toFixed(1)} s`);
-  await noOverflow(page, `${label} Verein`);
-  await shot(page, `${label}-3-verein`);
-  for (const [tab, name] of [['Kader', 'kader'], ['Neue 18-Jährige', 'markt'], ['Geschichte', 'geschichte']] as const) {
-    await page.getByRole('button', { name: tab, exact: true }).click();
-    await noOverflow(page, `${label} ${tab}`);
-    await shot(page, `${label}-4-${name}`);
+  await noOverflow(page, `${label} Dashboard`);
+  await shot(page, `${label}-3-dashboard`);
+  assert.ok((await page.locator('main').innerText()).includes('Nächstes Spiel'), `${label}: Dashboard ohne nächstes Spiel`);
+
+  // Alle Bereiche öffnen und prüfen, dass nichts über den Rand läuft.
+  for (const [name, check] of [['Inbox', 'Inbox'], ['Kader', 'Kader'], ['Taktik', 'Taktik'], [label === 'handy' ? 'Liga' : 'Wettbewerbe', 'Tabelle'], ['Verein', 'Neue 18-Jährige']] as const) {
+    await section(page, name);
+    await noOverflow(page, `${label} ${name}`);
+    await shot(page, `${label}-4-${name.toLowerCase()}`);
+    assert.ok((await page.locator('main').innerText()).includes(check), `${label}: ${name} zeigt «${check}» nicht`);
   }
-  await page.getByRole('button', { name: 'Kader', exact: true }).click();
-  const squad = await page.locator('main ul').innerText();
+
+  // Spielerprofil mit allen sechs Bereichen.
+  await section(page, 'Kader');
+  await page.locator('main ul button').filter({ hasText: /\S/ }).first().click();
+  for (const tab of ['Überblick', 'Attribute', 'Entwicklung', 'Leistung', 'Vertrag', 'Karriere']) {
+    await page.getByRole('tab', { name: tab }).click();
+    await noOverflow(page, `${label} Profil ${tab}`);
+  }
+  await page.getByRole('tab', { name: 'Attribute' }).click();
+  await shot(page, `${label}-5-profil`);
+  assert.ok((await page.locator('main').innerText()).includes('Passen'), `${label}: Attribute fehlen`);
+  await page.getByRole('button', { name: 'Zurück' }).click();
+
+  // Taktik ändern: bleibt nach dem Neustart erhalten.
+  await section(page, 'Taktik');
+  await page.locator('#formation').selectOption('3-5-2');
+  await page.getByRole('tab', { name: 'Anweisungen' }).click();
+  await page.getByLabel('Mentalität').selectOption('attacking');
+  await idle(page);
+  await page.getByRole('tab', { name: 'Aufstellung' }).click();
+  await shot(page, `${label}-6-taktik`);
+  await noOverflow(page, `${label} Taktik gross`);
+
+  // Spieltag: Vorschau, Ticker mit Eingriffen, Bericht.
+  await section(page, 'Dashboard');
+  await toMatchday(page);
+  await noOverflow(page, `${label} Vorschau`);
+  await shot(page, `${label}-7-vorschau`);
+  await page.getByRole('button', { name: 'Spiel starten' }).click();
+  await page.getByText('Noch nichts passiert').waitFor();
+  await page.getByRole('button', { name: 'Schnell', exact: true }).click();
+  await page.waitForFunction(`/\\d+\\. Minute/.test(document.querySelector('main')?.innerText ?? '') && Number(/(\\d+)\\. Minute/.exec(document.querySelector('main').innerText)[1]) >= 12`, undefined, { timeout: 60_000 });
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await page.getByRole('tab', { name: /^Wechsel/ }).click();
+  await page.getByRole('list', { name: 'Auf dem Feld' }).getByRole('button').nth(3).click();
+  await page.getByRole('list', { name: 'Bank' }).getByRole('button').first().click();
+  await page.getByText(/Wechsel bei .*kommt für/).first().waitFor();
+  await page.getByRole('tab', { name: 'Taktik' }).click();
+  await page.getByLabel('Mentalität').selectOption('veryAttacking');
+  await page.getByText(/stellt um/).first().waitFor();
+  await noOverflow(page, `${label} Ticker`);
+  await shot(page, `${label}-8-ticker`);
+  for (let i = 0; i < 6 && (await page.getByRole('button', { name: 'Spielbericht' }).count()) === 0; i++) {
+    await page.getByRole('button', { name: /^Zur Halbzeit|^Zum Ende/ }).click();
+    await page.waitForTimeout(300);
+  }
+  await page.getByRole('button', { name: 'Spielbericht' }).click();
+  await page.getByRole('heading', { name: 'Noten deiner Spieler' }).waitFor();
+  await noOverflow(page, `${label} Bericht`);
+  await shot(page, `${label}-9-bericht`);
+  await page.getByRole('button', { name: 'Zum Dashboard' }).click();
+  await page.getByText('Letzte Resultate').waitFor();
+  assert.ok(!(await page.locator('main').innerText()).includes('noch kein Spiel bestritten'), `${label}: Resultat fehlt im Dashboard`);
+  await section(page, 'Inbox');
+  await page.getByRole('tab', { name: 'Spielberichte' }).click();
+  await page.locator('main ul li').first().waitFor();
+  await section(page, 'Dashboard');
+  await page.getByText('Schnellzugriff').waitFor();
+  const dashboard = await page.locator('main').innerText();
 
   // Neustart: Seite schliessen, frisch öffnen, weiterspielen.
   await page.close();
@@ -81,17 +168,22 @@ async function journey(context: BrowserContext, mode: 'persistent' | 'snapshot',
   await idle(page);
   await page.getByText(club, { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Weiterspielen' }).click();
-  await page.getByRole('button', { name: 'Hauptmenü' }).waitFor();
-  await page.getByRole('button', { name: 'Kader', exact: true }).click();
-  assert.equal(await page.locator('main ul').innerText(), squad, `${label}: Kader nach Neustart verändert`);
+  await page.locator('main h1').waitFor();
+  await page.getByText('Schnellzugriff').waitFor();
+  await idle(page);
+  assert.equal(await page.locator('main').innerText(), dashboard, `${label}: Dashboard nach Neustart verändert`);
+  await section(page, 'Taktik');
+  assert.equal(await page.locator('#formation').inputValue(), '3-5-2', `${label}: Formation nach Neustart verloren`);
 
   // Sichern, löschen, aus der Datei wiederherstellen.
+  const more = page.getByLabel('Menü', { exact: true });
+  if (await more.isVisible()) await more.click();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Als Datei sichern' }).click()]);
   const file = (await download.path())!;
   assert.equal(readFileSync(file).subarray(0, 15).toString(), 'SQLite format 3');
-  assert.match(download.suggestedFilename(), /^[\p{L}\p{N}-]+-2026-07-01\.sqlite$/u);
+  assert.match(download.suggestedFilename(), /^[\p{L}\p{N}-]+-20\d\d-\d\d-\d\d\.sqlite$/u);
   await idle(page);
-  await page.getByRole('button', { name: 'Hauptmenü' }).click();
+  await mainMenu(page);
   await page.getByRole('button', { name: 'Löschen …' }).click();
   await page.getByRole('button', { name: 'Löschen', exact: true }).click();
   await page.getByText('Noch keine.').waitFor();
@@ -100,9 +192,10 @@ async function journey(context: BrowserContext, mode: 'persistent' | 'snapshot',
   await page.locator('#import-file').setInputFiles(file);
   await page.getByText(club, { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Weiterspielen' }).click();
-  await page.getByRole('button', { name: 'Hauptmenü' }).waitFor();
-  await page.getByRole('button', { name: 'Kader', exact: true }).click();
-  assert.equal(await page.locator('main ul').innerText(), squad, `${label}: Kader nach Import verändert`);
+  await page.locator('main h1').waitFor();
+  await page.getByText('Schnellzugriff').waitFor();
+  await idle(page);
+  assert.equal(await page.locator('main').innerText(), dashboard, `${label}: Dashboard nach Import verändert`);
 
   // Zweiter Tab darf den Speicher nicht anfassen.
   const second = await context.newPage();
@@ -112,10 +205,10 @@ async function journey(context: BrowserContext, mode: 'persistent' | 'snapshot',
   await second.close();
 
   // Zweite Karriere daneben.
-  await page.getByRole('button', { name: 'Hauptmenü' }).click();
+  await mainMenu(page);
   await idle(page);
   const other = await startCareer(page, 'Lea', 'Lantern League');
-  await page.getByRole('button', { name: 'Hauptmenü' }).click();
+  await mainMenu(page);
   await idle(page);
   assert.equal(await page.getByRole('button', { name: 'Weiterspielen' }).count(), 2);
   assert.notEqual(other, club);

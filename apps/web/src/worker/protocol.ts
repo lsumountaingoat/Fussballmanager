@@ -1,4 +1,6 @@
-import type { CareerOptions, CareerView } from '@fm/game';
+import type {
+  AdvanceResult, CareerOptions, CareerView, ClubScreen, CompetitionScreen, DashboardView, LiveView, MatchPreview, MessageView, PlayerProfile, ReportView, SquadRow, TacticChange, TacticsScreen, calendarView,
+} from '@fm/game';
 
 /**
  * persistent: SQLite-Dateien direkt im privaten Dateispeicher des Browsers.
@@ -44,6 +46,35 @@ export interface GameApi {
   exportSave(id: string): { fileName: string; bytes: Uint8Array };
   importSave(input: { bytes: Uint8Array }): readonly SaveSummary[];
   testStorage(): StorageTestResult;
+
+  // Ansichten der laufenden Karriere
+  overview(): CareerView;
+  dashboard(): DashboardView;
+  squad(): { players: readonly SquadRow[]; youth: number };
+  player(id: number): PlayerProfile | null;
+  club(id: number): ClubScreen | null;
+  calendar(): ReturnType<typeof calendarView>;
+  competitions(key: string | null): CompetitionScreen;
+  inbox(): MessageView[];
+  tactics(): TacticsScreen;
+  preview(): MatchPreview | null;
+
+  // Befehle
+  setTactic(change: TacticChange): TacticsScreen;
+  setLineup(starters: readonly number[], bench: readonly number[]): TacticsScreen;
+  automaticLineup(): TacticsScreen;
+  captain(id: number): TacticsScreen;
+  markRead(ids: readonly number[] | 'all'): MessageView[];
+
+  // Zeit und Spieltag
+  advance(days: number): AdvanceResult;
+  setCoach(on: boolean): void;
+  startMatch(): LiveView;
+  playMinutes(minutes: number, untilBreak: boolean): LiveView;
+  substitute(outId: number, inId: number): LiveView;
+  matchTactic(change: { mentality?: TacticChange['mentality']; style?: TacticChange['style']; instructions?: TacticChange['instructions'] }): LiveView;
+  finishMatch(): ReportView;
+  quickMatch(): ReportView;
 }
 
 export type Request = { [M in keyof GameApi]: { id: number; method: M; args: Parameters<GameApi[M]> } }[keyof GameApi];

@@ -1,6 +1,6 @@
 import sqlite3InitModule, { type Sqlite3Static } from '@sqlite.org/sqlite-wasm';
 import { readRows, SaveTooNewError, type Migration, type SqlDriver } from '@fm/db';
-import { CareerInputError, careerView, createSave, loadSave, type LoadedSave } from '@fm/game';
+import { CareerInputError, careerView, createSave, GameSession, loadSave, PlayError, type LoadedSave } from '@fm/game';
 import { UserFacingError, type GameApi, type Request, type Response, type SaveSummary, type StartInfo } from './protocol.ts';
 import { createMemoryStore, createPersistentStore, createSnapshotStore, type SaveStore } from './stores.ts';
 
@@ -15,7 +15,7 @@ const progress = (text: string): void => send({ progress: text });
 
 let sqlite3: Sqlite3Static;
 let store: SaveStore;
-let current: { id: string; db: SqlDriver; save: LoadedSave } | null = null;
+let current: { id: string; db: SqlDriver; save: LoadedSave; session: GameSession } | null = null;
 let startInfo: Promise<StartInfo> | null = null;
 
 /** Nur ein Tab darf den Speicher öffnen. Die Sperre gilt, bis dieser Worker endet. */
@@ -95,6 +95,19 @@ function closeCurrent(): void {
 const newId = (): string => crypto.randomUUID();
 const fileName = (club: string, date: string): string => `${club.replace(/[^\p{L}\p{N}]+/gu, '-')}-${date}.sqlite`;
 
+/** Die laufende Karriere. Ohne geöffneten Spielstand gibt es nichts zu tun. */
+const session = (): GameSession => {
+  if (!current) throw new UserFacingError('Es ist kein Spielstand geöffnet.');
+  return current.session;
+};
+/** Befehle verändern den Spielstand: danach sichern, damit auch der Ersatzspeicher im Browser nachzieht. */
+async function change<T>(work: (s: GameSession) => T): Promise<T> {
+  const s = session();
+  const result = work(s);
+  await store.flush(current!.id);
+  return result;
+}
+
 const api: { [M in keyof GameApi]: (...args: Parameters<GameApi[M]>) => Promise<ReturnType<GameApi[M]>> } = {
   start: () => (startInfo ??= initialise()),
   refreshSaves: () => summaries(),
@@ -105,7 +118,9 @@ const api: { [M in keyof GameApi]: (...args: Parameters<GameApi[M]>) => Promise<
     progress('Vereine, Spieler und Vorgeschichte entstehen');
     try {
       const save = await store.create(id, (db) => createSave(db, migrations, { saveId: id, name, createdAt, career }));
-      current = { id, db: await store.open(id), save };
+      const db = await store.open(id);
+      current = { id, db, save, session: new GameSession(save, db) };
+      await store.flush(id);
       return { id, view: careerView(save, save.info.gameDate) };
     } catch (error) {
       await store.remove(id);
@@ -118,7 +133,8 @@ const api: { [M in keyof GameApi]: (...args: Parameters<GameApi[M]>) => Promise<
       closeCurrent();
       const db = await store.open(id);
       try {
-        current = { id, db, save: loadSave(db, migrations) };
+        const save = loadSave(db, migrations);
+        current = { id, db, save, session: new GameSession(save, db) };
         await store.flush(id);
       } catch (error) {
         db.close();
@@ -158,6 +174,32 @@ const api: { [M in keyof GameApi]: (...args: Parameters<GameApi[M]>) => Promise<
     }
     return summaries();
   },
+
+  async overview() { return session().overview(); },
+  async dashboard() { return session().dashboard(); },
+  async squad() { return session().squad(); },
+  async player(id) { return session().player(id); },
+  async club(id) { return session().club(id); },
+  async calendar() { return session().calendar(); },
+  async competitions(key) { return session().competitions(key); },
+  async inbox() { return session().inbox(); },
+  async tactics() { return session().tactics(); },
+  async preview() { return session().preview(); },
+
+  setTactic: (c) => change((s) => s.setTactic(c)),
+  setLineup: (starters, bench) => change((s) => s.setLineup(starters, bench)),
+  automaticLineup: () => change((s) => s.automaticLineup()),
+  captain: (id) => change((s) => s.captain(id)),
+  markRead: (ids) => change((s) => s.markRead(ids)),
+
+  advance: (days) => change((s) => s.advance(days)),
+  async setCoach(on) { session().setCoach(on); },
+  async startMatch() { return session().startMatch(); },
+  async playMinutes(minutes, untilBreak) { return session().playMinutes(minutes, untilBreak); },
+  async substitute(outId, inId) { return session().substitute(outId, inId); },
+  async matchTactic(c) { return session().matchTactic(c); },
+  finishMatch: () => change((s) => s.finishMatch()),
+  quickMatch: () => change((s) => s.quickMatch()),
 
   async testStorage() {
     const id = `test-${newId()}`;
@@ -212,7 +254,7 @@ addEventListener('message', (event: MessageEvent<Request>) => {
       const result = await (api[method] as (...a: unknown[]) => Promise<unknown>)(...args);
       send({ id, ok: true, result });
     } catch (error) {
-      const expected = error instanceof UserFacingError || error instanceof CareerInputError || error instanceof SaveTooNewError;
+      const expected = error instanceof UserFacingError || error instanceof CareerInputError || error instanceof PlayError || error instanceof SaveTooNewError;
       if (!expected) console.error(error);
       send({ id, ok: false, message: error instanceof Error ? error.message : String(error), expected });
     }

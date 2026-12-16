@@ -1,0 +1,265 @@
+import type { SqlDriver } from '@fm/db';
+import type { MatchResult } from '@fm/engine';
+import { careerView, type CareerView } from '../views.ts';
+import type { LoadedSave } from '../save.ts';
+import { simulatorFor } from '../save.ts';
+import type { Formation } from '@fm/config';
+import { selectLineup } from '@fm/engine';
+import { buildMatchTeam, matchPlayer } from '../simulation/match-day.ts';
+import type { Simulator } from '../simulation/simulator.ts';
+import { changeTactic, PlayError, setCaptain, setLineup, useAutomaticLineup, type TacticChange } from './commands.ts';
+import { averageMorale, leaguePosition, lineupView, LiveGame, nextUserMatch, playerName, previewMatch, reportOf, userMatchToday, type LiveView, type MatchPreview, type ReportView } from './matchday.ts';
+import {
+  calendarView, clubScreen, competitionScreen, dashboardView, inboxMessages, playerProfile, postMessage, squadView, tacticsScreen,
+  type CompetitionScreen, type DashboardView, type MessageView, type PlayerProfile, type SquadRow, type TacticsScreen,
+} from './screens.ts';
+
+/** Warum die Zeit angehalten hat. */
+export type Stop =
+  | { readonly type: 'match'; readonly matchId: number }
+  | { readonly type: 'injury'; readonly playerId: number; readonly name: string; readonly days: number }
+  | { readonly type: 'season'; readonly season: number };
+
+export interface AdvanceResult {
+  readonly date: string;
+  readonly days: number;
+  readonly stop: Stop | null;
+  /** Ungelesene Meldungen in der Inbox. */
+  readonly unread: number;
+}
+
+/**
+ * Eine laufende Karriere. Verbindet Simulator, Spielstand und die Befehle und Ansichten der Oberfläche.
+ * Die Oberfläche ruft nur diese Klasse, rechnet aber selbst nichts.
+ */
+export class GameSession {
+  readonly simulator: Simulator;
+  readonly #db: SqlDriver;
+  readonly #managerId: number;
+  #live: LiveGame | null = null;
+  #coach = true;
+  #before: { table: ReturnType<typeof leaguePosition>; morale: number } | null = null;
+
+  constructor(save: LoadedSave, db: SqlDriver) {
+    this.simulator = simulatorFor(save);
+    this.#db = db;
+    this.#managerId = save.managerId;
+    // Spielpläne und Auslosung gibt es erst ab dem ersten Tag. Die Vorschau braucht sie vorher.
+    this.simulator.prepareSeason();
+    this.#persist();
+  }
+
+  get sim() { return this.simulator.context; }
+  get date(): string { return this.simulator.date; }
+  get hasClub(): boolean { return this.sim.userClubId !== 0; }
+
+  #persist(): void { this.simulator.save(this.#db); }
+
+  // ─────────── Ansichten ───────────
+
+  /** Die Ansicht des Vereins wie beim Start, aber mit dem heutigen Stand. */
+  overview(): CareerView { return careerView({ world: this.sim.store.world, managerId: this.#managerId, clubId: this.sim.userClubId }, this.date); }
+  dashboard(): DashboardView { return dashboardView(this.sim, this.#managerId); }
+  squad(): { players: readonly SquadRow[]; youth: number } { return squadView(this.sim); }
+  player(playerId: number): PlayerProfile | null { return playerProfile(this.sim, playerId); }
+  club(clubId: number) { return clubScreen(this.sim, clubId); }
+  calendar() { return calendarView(this.sim); }
+  competitions(key: string | null): CompetitionScreen { return competitionScreen(this.sim, key); }
+  inbox(): MessageView[] { return inboxMessages(this.sim); }
+
+  tactics(): TacticsScreen {
+    return tacticsScreen(this.sim, lineupView(this.sim, null, this.#automaticTeam()));
+  }
+
+  /** Für die Taktikseite: was der Assistent aufstellen würde, solange keine eigene Aufstellung gespeichert ist. */
+  #automaticTeam() {
+    const sim = this.sim;
+    const match = nextUserMatch(sim);
+    if (savedCount(sim) > 0) return undefined;
+    if (!match) {
+      // Zwischen den Saisons ist kein Spiel angesetzt: Dann zeigt die Seite die beste Elf.
+      const row = sim.store.world.club_tactic.find((t) => t.clubId === sim.userClubId)!;
+      const players = (sim.store.squad.get(sim.userClubId) ?? []).filter((c) => !sim.injuries.has(c.playerId)).map((c) => matchPlayer(sim, c.playerId));
+      return players.length < 11 ? undefined : selectLineup({ players, formation: row.formation as Formation, rotation: 0, importance: 1, rng: sim.rng('lineup', 0, sim.userClubId) });
+    }
+    const entry = sim.store.world.competition_season.find((s) => s.competitionSeasonId === match.competitionSeasonId)!;
+    return buildMatchTeam(sim, match, sim.userClubId, match.homeClubId === sim.userClubId ? match.awayClubId : match.homeClubId, entry.competitionId, this.#coach);
+  }
+
+  // ─────────── Befehle ───────────
+
+  setTactic(change: TacticChange): TacticsScreen {
+    this.#requireNoLiveMatch();
+    changeTactic(this.sim, change);
+    this.#persist();
+    return this.tactics();
+  }
+
+  setLineup(starters: readonly number[], bench: readonly number[]): TacticsScreen {
+    this.#requireNoLiveMatch();
+    setLineup(this.sim, starters, bench);
+    this.#persist();
+    return this.tactics();
+  }
+
+  automaticLineup(): TacticsScreen {
+    this.#requireNoLiveMatch();
+    useAutomaticLineup(this.sim);
+    this.#persist();
+    return this.tactics();
+  }
+
+  captain(playerId: number): TacticsScreen {
+    setCaptain(this.sim, playerId);
+    this.#persist();
+    return this.tactics();
+  }
+
+  markRead(ids: readonly number[] | 'all'): MessageView[] {
+    for (const m of this.sim.store.world.inbox_message) {
+      if (m.readOn !== null || (ids !== 'all' && !ids.includes(m.messageId))) continue;
+      m.readOn = this.date;
+      this.sim.store.touch('inbox_message', m);
+    }
+    this.#persist();
+    return this.inbox();
+  }
+
+  // ─────────── Zeit ───────────
+
+  /** Spielt bis zu `days` Tage. Hält vor dem Spieltag des Spielers an, bei einem Ausfall und am Saisonende. */
+  advance(days: number): AdvanceResult {
+    this.#requireNoLiveMatch();
+    if (!Number.isInteger(days) || days < 1 || days > 400) throw new PlayError('Die Anzahl Tage muss zwischen 1 und 400 liegen.');
+    let done = 0;
+    let stop: Stop | null = null;
+    while (done < days) {
+      const match = userMatchToday(this.sim);
+      if (match) { stop = { type: 'match', matchId: match.matchId }; break; }
+      const day = this.date;
+      const report = this.simulator.advanceDay();
+      done += 1;
+      stop = this.#afterDay(day, report.seasonEnded);
+      if (stop) break;
+    }
+    // Ein Spieltag folgt direkt auf den Tag davor: auch dann anhalten, damit man die Aufstellung noch prüfen kann.
+    if (!stop) { const today = userMatchToday(this.sim); if (today) stop = { type: 'match', matchId: today.matchId }; }
+    this.#persist();
+    return { date: this.date, days: done, stop, unread: this.sim.store.world.inbox_message.filter((m) => m.readOn === null).length };
+  }
+
+  #afterDay(day: string, seasonEnded: boolean): Stop | null {
+    const sim = this.sim;
+    if (!this.hasClub) return seasonEnded ? { type: 'season', season: sim.seasonId } : null;
+    let stop: Stop | null = null;
+    const squad = sim.store.squad.get(sim.userClubId) ?? [];
+    const key = new Set([...squad].sort((a, b) => sim.store.state.get(b.playerId)!.overall - sim.store.state.get(a.playerId)!.overall || a.playerId - b.playerId).slice(0, 14).map((c) => c.playerId));
+    for (const c of squad) {
+      const injury = sim.injuries.get(c.playerId);
+      if (!injury || injury.startDate !== day) continue;
+      const name = playerName(sim, c.playerId);
+      const days = Math.round((Date.parse(injury.returnDate) - Date.parse(injury.startDate)) / 86_400_000);
+      postMessage(sim, { category: 'players', sender: 'Medizinische Abteilung', subject: `${name} verletzt`, body: `${name} hat sich verletzt (${injury.type}) und fällt rund ${days} Tage aus.`, importance: key.has(c.playerId) ? 2 : 1, playerId: c.playerId });
+      if (key.has(c.playerId)) stop ??= { type: 'injury', playerId: c.playerId, name, days };
+    }
+    if (seasonEnded) {
+      const pos = leaguePosition(sim, sim.userClubId);
+      postMessage(sim, { category: 'board', sender: 'Vorstand', subject: `Saison ${sim.seasonId - 1}/${String(sim.seasonId).slice(2)} abgeschlossen`, body: pos ? `Ihr Verein spielt nun in der ${pos.league}.` : 'Die neue Saison beginnt.', importance: 2 });
+      stop = { type: 'season', season: sim.seasonId };
+    }
+    return stop;
+  }
+
+  // ─────────── Spieltag ───────────
+
+  /** Vorschau auf das Spiel von heute, oder auf das nächste. */
+  preview(): MatchPreview | null {
+    const match = nextUserMatch(this.sim);
+    return match ? previewMatch(this.sim, match, this.#coach) : null;
+  }
+
+  setCoach(on: boolean): void {
+    this.#coach = on;
+    this.#live?.setCoach(on);
+  }
+
+  /** Stellt das Spiel auf und spielt die erste Minute noch nicht. */
+  startMatch(): LiveView {
+    this.#requireNoLiveMatch();
+    const match = userMatchToday(this.sim);
+    if (!match) throw new PlayError('Heute hast du kein Spiel.');
+    this.#before = { table: leaguePosition(this.sim, this.sim.userClubId), morale: averageMorale(this.sim) };
+    this.#live = new LiveGame(this.sim, match, this.#coach);
+    return this.#live.view();
+  }
+
+  playMinutes(minutes: number, untilBreak = false): LiveView {
+    return this.#running().play(Math.max(1, Math.min(200, Math.round(minutes))), untilBreak);
+  }
+
+  substitute(outId: number, inId: number): LiveView {
+    const live = this.#running();
+    live.substitute(outId, inId);
+    return live.play(0);
+  }
+
+  matchTactic(change: { mentality?: TacticChange['mentality']; style?: TacticChange['style']; instructions?: TacticChange['instructions'] }): LiveView {
+    const live = this.#running();
+    const current = live.view().tactic;
+    live.changeTactic({
+      ...(change.mentality ? { mentality: change.mentality } : {}), ...(change.style ? { style: change.style } : {}),
+      ...(change.instructions ? { instructions: { ...current.instructions, ...change.instructions } } : {}),
+    });
+    return live.play(0);
+  }
+
+  /** Spielt zu Ende, verbucht das Resultat und lässt den Tag zu Ende laufen. */
+  finishMatch(): ReportView {
+    const live = this.#running();
+    live.playToEnd();
+    return this.#complete(live);
+  }
+
+  /** Sofort simulieren, ohne den Ticker zu öffnen. */
+  quickMatch(): ReportView {
+    this.#requireNoLiveMatch();
+    this.startMatch();
+    return this.finishMatch();
+  }
+
+  #complete(live: LiveGame): ReportView {
+    const sim = this.sim;
+    const result: MatchResult = live.result();
+    const match = live.match;
+    const before = this.#before!;
+    sim.userResults.set(match.matchId, result);
+    this.#live = null;
+    const day = this.date;
+    const report = this.simulator.advanceDay();
+    const view = reportOf(sim, match, result, before);
+    const own = view.isHome ? view.score.home : view.score.away;
+    const against = view.isHome ? view.score.away : view.score.home;
+    const opponent = view.isHome ? view.header.away.name : view.header.home.name;
+    postMessage(sim, {
+      category: 'match_reports', sender: 'Spielbericht', subject: `${view.header.competition}: ${view.header.home.shortName} ${view.score.home}:${view.score.away} ${view.header.away.shortName}`,
+      body: `${view.outcome === 'win' ? 'Sieg' : view.outcome === 'loss' ? 'Niederlage' : 'Unentschieden'} gegen ${opponent} (${own}:${against}).`, importance: 1,
+    });
+    this.#afterDay(day, report.seasonEnded);
+    this.#before = null;
+    this.#persist();
+    return view;
+  }
+
+  #running(): LiveGame {
+    if (!this.#live) throw new PlayError('Es läuft gerade kein Spiel.');
+    return this.#live;
+  }
+
+  #requireNoLiveMatch(): void {
+    if (this.#live) throw new PlayError('Das Spiel läuft noch. Beende es zuerst.');
+  }
+
+  get matchRunning(): boolean { return this.#live !== null; }
+}
+
+const savedCount = (sim: GameSession['sim']): number => sim.store.world.lineup_slot.filter((l) => l.clubId === sim.userClubId).length;

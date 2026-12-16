@@ -56,22 +56,22 @@ Der Pokal kommt früher als ursprünglich vorgeschlagen, weil Kalender und Kader
 
 Die tägliche Speicherung ist fertig und in Node getestet. Im Browser läuft sie, sobald Etappe 4 das Weiterspielen einbaut.
 
-## Etappe 4: Erste spielbare Version ▶
+## Etappe 4: Erste spielbare Version ✅
 
 **Fertig, wenn:** Du im Browser eine ganze Saison spielen kannst.
 
 | Nr. | Aufgabe | Spec |
 |---|---|---|
-| 4.1 | ▶ Designsystem, Navigation, Kopfzeile mit Zeitsteuerung | UI 2, 3, 16 |
-| 4.2 | Neues Spiel und Managererstellung | UI 17 |
-| 4.3 | Dashboard | UI 4 |
-| 4.4 | Kader mit Sortieren, Filtern, Vergleichen | UI 6 |
-| 4.5 | Spielerprofil mit sechs Tabs | UI 6.3 |
-| 4.6 | Taktik und Aufstellung auf dem Spielfeld, Automatik, Warnungen | UI 7 |
-| 4.7 | Spieltag: Vorschau, Ticker mit Tempo und Pause, Eingriffe, Bericht | UI 15 |
-| 4.8 | Liga, Pokalbaum, Vereinsprofil | UI 11 |
-| 4.9 | Kalender, Inbox-Grundgerüst | UI 5, 16.3 |
-| 4.10 | Automatische Stopps | UI 16.2 |
+| 4.1 | ✅ Designsystem, Navigation, Kopfzeile mit Zeitsteuerung | UI 2, 3, 16 |
+| 4.2 | ✅ Neues Spiel und Managererstellung | UI 17 |
+| 4.3 | ✅ Dashboard | UI 4 |
+| 4.4 | ✅ Kader mit Sortieren, Filtern, Vergleichen | UI 6 |
+| 4.5 | ✅ Spielerprofil mit sechs Tabs | UI 6.3 |
+| 4.6 | ✅ Taktik und Aufstellung auf dem Spielfeld, Automatik, Warnungen | UI 7 |
+| 4.7 | ✅ Spieltag: Vorschau, Ticker mit Tempo und Pause, Eingriffe, Bericht | UI 15 |
+| 4.8 | ✅ Liga, Pokalbaum, Vereinsprofil | UI 11 |
+| 4.9 | ✅ Kalender, Inbox-Grundgerüst | UI 5, 16.3 |
+| 4.10 | ✅ Automatische Stopps | UI 16.2 |
 
 ## Etappe 5: Management
 

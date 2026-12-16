@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { CareerOptions, CareerView } from '@fm/game';
 import { game, GameError, onProgress } from './client.ts';
 import { saveFile } from './download.ts';
-import { Club } from './ui/Club.tsx';
+import { Game } from './ui/Game.tsx';
 import { NewCareer } from './ui/NewCareer.tsx';
 import { Start } from './ui/Start.tsx';
 import type { SaveSummary, StartInfo } from './worker/protocol.ts';
@@ -56,7 +56,7 @@ export function App() {
     <>
       {info && screen.name === 'start' && <Start info={info} saves={saves} onSaves={(s) => { setError(null); setSaves(s); }} onNew={() => { setError(null); setScreen({ name: 'new' }); scrollTo(0, 0); }} onOpen={open} onError={(e) => setError(describe(e))} busy={busy !== null} />}
       {screen.name === 'new' && <NewCareer onStart={start} onBack={() => { setError(null); setScreen({ name: 'start' }); }} error={error} />}
-      {screen.name === 'club' && <Club view={screen.view} onBack={home} onExport={() => exportSave(screen.id)} />}
+      {screen.name === 'club' && <Game key={screen.id} view={screen.view} onHome={home} onExport={() => exportSave(screen.id)} onError={(e) => setError(describe(e))} />}
       {error && screen.name !== 'new' && (
         <div role="alert" className="fixed inset-x-0 bottom-0 z-20 bg-danger p-4 font-semibold text-[#2a0707]">
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-4"><p className="min-w-0 break-words">{error}</p>{info && <button className="btn border border-current/50" onClick={() => setError(null)}>Schliessen</button>}</div>

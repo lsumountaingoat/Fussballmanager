@@ -41,6 +41,12 @@ export interface CompetitionEntryRow { competitionSeasonId: number; clubId: numb
 export interface FinalStandingRow { competitionSeasonId: number; clubId: number; position: number; matchesPlayed: number; wins: number; draws: number; losses: number; goalsFor: number; goalsAgainst: number; points: number; outcome: string | null }
 export interface XpEntryRow { sourceKey: string; managerId: number; gameDate: string; category: string | null; amount: number }
 export interface TrainingSessionRow { clubId: number; weekday: number; focus: string; intensity: string }
+/** Aufstellung des Spielers: Plätze 1 bis 11 sind die Startelf in der Reihenfolge der Formation, ab 12 die Bank. */
+export interface LineupSlotRow { clubId: number; slot: number; playerId: number; position: string | null; duties: string | null }
+export interface InboxMessageRow {
+  messageId: number; category: 'general' | 'transfers' | 'players' | 'media' | 'board' | 'scouting' | 'match_reports' | 'career'; sender: string; subject: string; body: string;
+  sentOn: string; importance: 1 | 2 | 3; eventId: number | null; playerId: number | null; clubId: number | null; readOn: string | null;
+}
 
 export interface StageRow { stageId: number; competitionSeasonId: number; stageOrder: number; type: 'table' | 'knockout'; name: string; carriesPointsFrom: number | null }
 export interface StageClubRow { stageId: number; clubId: number; hasBye: 0 | 1 }
@@ -92,6 +98,8 @@ export interface WorldTables {
   club_tactic: TacticRow[];
   tactic_familiarity: FamiliarityRow[];
   training_session: TrainingSessionRow[];
+  lineup_slot: LineupSlotRow[];
+  inbox_message: InboxMessageRow[];
   competition: CompetitionRow[];
   competition_season: CompetitionSeasonRow[];
   competition_entry: CompetitionEntryRow[];
@@ -115,7 +123,7 @@ export interface WorldTables {
 export const WORLD_TABLES = [
   'country', 'region', 'season', 'country_coefficient', 'league', 'club', 'stadium', 'club_facility', 'club_ai_profile', 'club_rivalry', 'club_season', 'club_objective', 'club_honour', 'club_finance',
   'player', 'player_secondary_position', 'market_youth', 'player_attributes', 'player_potential', 'player_state', 'player_trait', 'player_career_goal', 'player_relationship', 'player_career_event', 'contract',
-  'staff', 'scout_profile', 'manager', 'manager_tenure', 'manager_xp_entry', 'club_tactic', 'tactic_familiarity', 'training_session', 'competition', 'competition_season', 'competition_entry', 'final_standing',
+  'staff', 'scout_profile', 'manager', 'manager_tenure', 'manager_xp_entry', 'club_tactic', 'tactic_familiarity', 'training_session', 'lineup_slot', 'inbox_message', 'competition', 'competition_season', 'competition_entry', 'final_standing',
   'competition_stage', 'stage_club', 'knockout_tie', 'match', 'match_event', 'match_stats', 'player_match_stats', 'player_injury', 'player_suspension', 'player_season_stats', 'player_development', 'transfer', 'processed_step', 'id_sequence',
 ] as const satisfies readonly (keyof WorldTables)[];
 

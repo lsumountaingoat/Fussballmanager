@@ -7,6 +7,26 @@ import { fitnessFactor, overallAt, sectorStrength, shiftMentality, staticRating,
 import type { MatchEvent, MatchEventType, MatchPlayer, MatchResult, MatchTeam, PlayerLine, Tactic, TeamStats } from './types.ts';
 
 export type Side = 'home' | 'away';
+
+export interface LiveSide {
+  readonly clubId: number;
+  readonly goals: number;
+  readonly tactic: Tactic;
+  readonly shots: number;
+  readonly shotsOnTarget: number;
+  readonly expectedGoals: number;
+  readonly corners: number;
+  readonly fouls: number;
+  readonly possession: number;
+  readonly yellowCards: number;
+  readonly redCards: number;
+  readonly substitutionsLeft: number;
+  readonly aiCoach: boolean;
+  readonly onPitch: readonly { readonly playerId: number; readonly position: Position; readonly fitness: number; readonly minutes: number; readonly goals: number; readonly yellow: number }[];
+  readonly bench: readonly { readonly playerId: number; readonly position: Position; readonly fitness: number }[];
+}
+
+export interface LiveSnapshot { readonly minute: number; readonly phase: 'firstHalf' | 'secondHalf' | 'extraTime' | 'finished'; readonly score: { readonly home: number; readonly away: number }; readonly home: LiveSide; readonly away: LiveSide }
 const other = (side: Side): Side => (side === 'home' ? 'away' : 'home');
 const SIDES = ['home', 'away'] as const;
 
@@ -79,12 +99,14 @@ export class LiveMatch {
   #needsRefresh = true;
   #possession = { home: 0, away: 0 };
   #extraTime = false;
+  readonly #coachOn: Record<Side, boolean>;
   #penalties: { home: number; away: number } | null = null;
 
   constructor(input: MatchInput) {
     this.#input = input;
     this.#rng = input.rng;
     this.#teams = { home: this.#createTeam(input.home, !input.neutral), away: this.#createTeam(input.away, false) };
+    this.#coachOn = { home: input.home.aiCoach, away: input.away.aiCoach };
     this.#level = mean(SIDES.flatMap((side) => this.#teams[side].participants.map((p) => p.base)));
     this.#phaseEnd = 45 + this.#rng.int(cfg.stoppage.firstHalf[0], cfg.stoppage.firstHalf[1]);
   }
@@ -114,8 +136,28 @@ export class LiveMatch {
       this.#maybeFoul(side);
       this.#maybeInjury(side);
     }
-    for (const side of SIDES) if (this.#teams[side].team.aiCoach && !overtime) this.#coach(side);
+    for (const side of SIDES) if (this.#coachOn[side] && !overtime) this.#coach(side);
     if (this.#minute >= this.#phaseEnd) this.#endPhase();
+  }
+
+  /** Schaltet den Co-Trainer einer Seite ein oder aus. Er wechselt und passt die Mentalität an. */
+  setAiCoach(side: Side, on: boolean): void { this.#coachOn[side] = on; }
+
+  /** Alles, was eine Ansicht zeigt: Spielfeld, Bank, Zwischenstand und Zahlen. Verändert nichts. */
+  snapshot(): LiveSnapshot {
+    const total = this.#possession.home + this.#possession.away;
+    const homeShare = total === 0 ? 50 : Math.round((100 * this.#possession.home) / total);
+    const side = (key: Side, possession: number): LiveSide => {
+      const team = this.#teams[key];
+      return {
+        clubId: team.team.clubId, goals: team.goals, tactic: team.tactic, shots: team.shots, shotsOnTarget: team.onTarget, expectedGoals: round(team.xg, 2), corners: team.corners, fouls: team.fouls, possession,
+        yellowCards: team.participants.reduce((sum, p) => sum + p.yellow, 0), redCards: team.participants.filter((p) => p.sentOff !== 'no').length,
+        substitutionsLeft: Math.max(0, cfg.maxSubstitutions - team.substitutions), aiCoach: this.#coachOn[key],
+        onPitch: team.participants.filter((p) => p.onPitch).map((p) => ({ playerId: p.player.playerId, position: p.position, fitness: round(clamp(p.fitness, 0, 100), 0), minutes: p.minutes, goals: p.goals, yellow: p.yellow })),
+        bench: team.bench.map((p) => ({ playerId: p.playerId, position: p.primary, fitness: round(clamp(p.fitness, 0, 100), 0) })),
+      };
+    };
+    return { minute: this.#displayMinute(), phase: this.#phase, score: this.score, home: side('home', homeShare), away: side('away', 100 - homeShare) };
   }
 
   /** Wechselt einen Spieler ein. Gibt false zurück, wenn die Regeln es nicht erlauben. */

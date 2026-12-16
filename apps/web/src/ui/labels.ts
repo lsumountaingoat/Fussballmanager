@@ -40,3 +40,30 @@ export function objectiveText(type: string, target: number | null, money: (n: nu
     default: return type;
   }
 }
+
+export const FORMATION_NAME: Record<string, string> = { '4-4-2': '4-4-2', '4-3-3': '4-3-3', '4-2-3-1': '4-2-3-1', '4-1-4-1': '4-1-4-1', '3-5-2': '3-5-2', '3-4-3': '3-4-3', '5-3-2': '5-3-2' };
+export const MENTALITY: Record<string, string> = { veryDefensive: 'Sehr defensiv', defensive: 'Defensiv', balanced: 'Ausgewogen', positive: 'Positiv', attacking: 'Offensiv', veryAttacking: 'Sehr offensiv' };
+export const STYLE: Record<string, string> = { possession: 'Ballbesitz', gegenpressing: 'Gegenpressing', direct: 'Direktspiel', counter: 'Konter', wingPlay: 'Flügelspiel', balanced: 'Ausgewogen' };
+export const INSTRUCTION: Record<string, { label: string; low: string; high: string }> = {
+  pressing: { label: 'Pressing', low: 'abwartend', high: 'aggressiv' },
+  defensiveLine: { label: 'Abwehrlinie', low: 'tief', high: 'hoch' },
+  directness: { label: 'Passspiel', low: 'kurz', high: 'direkt' },
+  tempo: { label: 'Tempo', low: 'ruhig', high: 'hoch' },
+  width: { label: 'Breite', low: 'eng', high: 'breit' },
+};
+export const ATTRIBUTE: Record<string, string> = {
+  passing: 'Passen', shooting: 'Schiessen', ballControl: 'Ballkontrolle', dribbling: 'Dribbling', crossing: 'Flanken', heading: 'Kopfball', tackling: 'Zweikampf', defensiveAwareness: 'Defensivverhalten',
+  vision: 'Übersicht', decisions: 'Entscheidungen', positioning: 'Stellungsspiel', concentration: 'Konzentration', aggression: 'Aggressivität', leadership: 'Führung', teamwork: 'Teamwork', workRate: 'Einsatz',
+  pace: 'Tempo', acceleration: 'Antritt', stamina: 'Ausdauer', strength: 'Kraft', jumping: 'Sprungkraft', agility: 'Beweglichkeit',
+  gkReflexes: 'Reflexe', gkPositioning: 'Stellungsspiel (TW)', gkHandling: 'Fangsicherheit', gkOneOnOne: 'Eins gegen eins', gkDistribution: 'Abwurf und Abstoss', gkAerialAbility: 'Strafraumbeherrschung',
+};
+export const ATTRIBUTE_GROUP: Record<string, string> = { technical: 'Technik', mental: 'Mental', physical: 'Physis', goalkeeping: 'Torhüter' };
+export const STATUS: Record<string, string> = { ok: 'fit', injured: 'verletzt', suspended: 'gesperrt', tired: 'müde' };
+export const MESSAGE_CATEGORY: Record<string, string> = { general: 'Allgemein', transfers: 'Transfers', players: 'Spieler', media: 'Medien', board: 'Vorstand', scouting: 'Scouting', match_reports: 'Spielberichte', career: 'Karriere' };
+export const COMPETITION_TYPE: Record<string, string> = { league: 'Liga', domestic_cup: 'Pokal' };
+export const EVENT_TEXT: Record<string, string> = {
+  chance: 'Grosse Chance', goal: 'Tor', penalty_goal: 'Tor per Elfmeter', penalty_miss: 'Elfmeter verschossen', yellow: 'Gelbe Karte', second_yellow: 'Gelb-Rot', red: 'Rote Karte', injury: 'Verletzung', substitution: 'Wechsel',
+  tactical_change: 'Taktikänderung', half_time: 'Halbzeit', full_time: 'Spielende',
+};
+export const POSITION_GROUPS: readonly (readonly [string, readonly string[]])[] = [['Torhüter', ['TW']], ['Abwehr', ['IV', 'LV', 'RV', 'LAV', 'RAV']], ['Mittelfeld', ['ZDM', 'ZM', 'ZOM', 'LM', 'RM']], ['Sturm', ['LF', 'RF', 'ST']]];
+export const GAMES = (n: number): string => `${n} ${n === 1 ? 'Spiel' : 'Spiele'}`;

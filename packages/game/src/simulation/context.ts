@@ -1,5 +1,5 @@
 import { LEAGUES, type CountryKey, type LeagueConfig } from '@fm/config';
-import { createRng, type InjuryRow, type MatchRow, type Rng, type SeasonStatsRow, type StageRow, type SuspensionRow, type TieRow } from '@fm/engine';
+import { createRng, type InjuryRow, type MatchResult, type MatchRow, type Rng, type SeasonStatsRow, type StageRow, type SuspensionRow, type TieRow } from '@fm/engine';
 import type { WorldStore } from './store.ts';
 
 /** Laufender Zustand einer Simulation: Weltspeicher, Datum und Nachschlagewerke der aktuellen Saison. */
@@ -23,6 +23,8 @@ export class SimulationContext {
   readonly suspensions = new Map<number, SuspensionRow[]>();
   /** Summe der gespeicherten Beziehungen im Kader. */
   readonly relationshipSum = new Map<number, number>();
+  /** Resultate von Spielen, die der Spieler selbst geführt hat. `playMatch` übernimmt sie statt zu rechnen. */
+  readonly userResults = new Map<number, MatchResult>();
 
   constructor(store: WorldStore, seed: string, date: string, userClubId: number) {
     this.store = store;

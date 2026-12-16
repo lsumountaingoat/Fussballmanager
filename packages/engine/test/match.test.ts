@@ -150,3 +150,39 @@ describe('KI-Aufstellung', () => {
     expect(selectLineup({ players: squad, formation: '4-4-2', rotation: 50, importance: 1, rng: createRng('tor') }).lineup[0]!.player).toBe(keeper);
   });
 });
+
+describe('Live-Ansicht (T-60)', () => {
+  it('die Momentaufnahme zeigt Spielfeld, Bank, Wechsel und Zwischenstand', () => {
+    const home = createTeam(1, 62, {}, { aiCoach: false });
+    const match = new LiveMatch({ home, away: createTeam(2, 62), neutral: false, rng: createRng('ansicht'), detailed: true });
+    const start = match.snapshot();
+    expect(start.home.onPitch).toHaveLength(11);
+    expect(start.home.bench.length).toBe(home.bench.length);
+    expect(start.home.substitutionsLeft).toBe(matchConfig.maxSubstitutions);
+    for (let i = 0; i < 30; i++) match.playMinute();
+    const out = home.lineup[3]!.player.playerId;
+    expect(match.substitute('home', out, home.bench[2]!.playerId)).toBe(true);
+    const after = match.snapshot();
+    expect(after.minute).toBe(30);
+    expect(after.home.substitutionsLeft).toBe(matchConfig.maxSubstitutions - 1);
+    expect(after.home.onPitch.some((p) => p.playerId === out)).toBe(false);
+    expect(after.home.onPitch.some((p) => p.playerId === home.bench[2]!.playerId)).toBe(true);
+    expect(after.home.bench.some((p) => p.playerId === home.bench[2]!.playerId)).toBe(false);
+    expect(after.home.onPitch.every((p) => p.fitness <= 100 && p.fitness >= 0)).toBe(true);
+    expect(after.score).toEqual(match.score);
+  });
+  it('der Co-Trainer lässt sich ein- und ausschalten', () => {
+    const run = (coach: boolean): number => {
+      let count = 0;
+      for (let i = 0; i < 20; i++) {
+        const match = new LiveMatch({ home: createTeam(1, 62, {}, { aiCoach: !coach }), away: createTeam(2, 62, {}, { aiCoach: false }), neutral: false, rng: createRng('coach', i), detailed: true });
+        match.setAiCoach('home', coach);
+        while (!match.finished) match.playMinute();
+        count += match.events.filter((e) => e.type === 'substitution' && e.clubId === 1).length;
+      }
+      return count;
+    };
+    // Verletzte werden auch ohne Co-Trainer ersetzt, aber er wechselt deutlich mehr.
+    expect(run(true)).toBeGreaterThan(run(false) + 20);
+  });
+});

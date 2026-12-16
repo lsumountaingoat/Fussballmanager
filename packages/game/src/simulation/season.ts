@@ -178,6 +178,8 @@ function removeFromGame(sim: SimulationContext, history: ReadonlySet<number>, er
   }
   for (const table of PLAYER_DETAIL_TABLES) store.deleteWhere(table, (row) => gone(row.playerId));
   store.deleteWhere('player_relationship', (r) => gone(r.playerAId) || gone(r.playerBId));
+  store.deleteWhere('lineup_slot', (l) => gone(l.playerId));
+  for (const message of store.world.inbox_message) if (message.playerId !== null && erased.has(message.playerId)) { message.playerId = null; store.touch('inbox_message', message); }
   store.deleteWhere('player', (p) => erased.has(p.playerId));
   store.archiveWhere('player', (p) => history.has(p.playerId));
   store.archiveWhere('player_career_event', (e) => history.has(e.playerId));
@@ -257,6 +259,7 @@ function startCalendar(sim: SimulationContext): void {
   store.archiveWhere('final_standing', (f) => !kept.has(f.competitionSeasonId));
   for (const table of ['match', 'match_event', 'match_stats', 'player_match_stats', 'knockout_tie', 'stage_club', 'competition_stage', 'transfer', 'player_season_stats', 'player_development', 'market_youth', 'club_objective'] as const) store.archiveWhere(table as TableName, () => true);
   store.archiveWhere('processed_step', (s) => s.gameDate < `${seasonId}-07-01`);
+  store.archiveWhere('inbox_message', (m) => m.sentOn < `${seasonId - 1}-07-01`);
   store.deleteWhere('player_injury', (i) => i.status === 'healed' && i.returnDate < addDays(i.startDate, injuryConfig.keepHistoryFromDays) && store.contractOf.get(i.playerId)?.clubId !== sim.userClubId);
   store.archiveWhere('player_injury', (i) => i.status === 'healed');
   // Offene Sperren verfallen mit dem Saisonende.
