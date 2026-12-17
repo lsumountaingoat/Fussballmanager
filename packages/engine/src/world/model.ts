@@ -60,6 +60,16 @@ export interface SuspensionRow { suspensionId: number; playerId: number; competi
 export interface SeasonStatsRow { playerId: number; seasonId: number; clubId: number; competitionId: number; appearances: number; starts: number; minutesPlayed: number; goals: number; assists: number; yellowCards: number; redCards: number; ratingSum: number }
 export interface DevelopmentRow { playerId: number; seasonId: number; overall: number; attributes: string | null }
 export interface TransferRow { transferId: number; playerId: number; fromClubId: number | null; toClubId: number | null; transferDate: string; seasonId: number; type: string; fee: number; weeklySalary: number | null }
+export interface FinanceEntryRow { entryId: number; clubId: number; seasonId: number; entryDate: string; type: string; amount: number; sourceKey: string }
+export interface LoanRow { loanId: number; playerId: number; parentClubId: number; loanClubId: number; startDate: string; endDate: string; wageSharePercent: number; purchasePrice: number | null; recallAllowed: number; status: string }
+export interface TransferOfferRow {
+  offerId: number; playerId: number; sellingClubId: number | null; buyingClubId: number; type: string; stage: string; status: string; fee: number; bonusTerms: string | null; contractTerms: string | null; rounds: number; createdOn: string; expiresOn: string;
+}
+export interface ScoutingAssignmentRow { assignmentId: number; clubId: number; staffId: number; targetPlayerId: number | null; criteria: string; startDate: string; endDate: string; cost: number; status: string }
+export interface ScoutingReportRow {
+  clubId: number; playerId: number; updatedOn: string; weeksObserved: number; accuracy: number; overallLow: number; overallHigh: number; potentialLow: number | null; potentialHigh: number | null; talentTag: string | null; wageLow: number | null; wageHigh: number | null; findings: string;
+}
+export interface ShortlistRow { managerId: number; playerId: number; priority: number; note: string }
 export interface ProcessedStepRow { stepKey: string; gameDate: string }
 export interface SequenceRow { tableName: string; nextId: number }
 
@@ -79,6 +89,7 @@ export interface WorldTables {
   club_objective: ObjectiveRow[];
   club_honour: HonourRow[];
   club_finance: FinanceRow[];
+  finance_entry: FinanceEntryRow[];
   player: PlayerRow[];
   player_secondary_position: SecondaryPositionRow[];
   market_youth: MarketYouthRow[];
@@ -90,9 +101,14 @@ export interface WorldTables {
   player_relationship: RelationshipRow[];
   player_career_event: CareerEventRow[];
   contract: ContractRow[];
+  loan: LoanRow[];
+  transfer_offer: TransferOfferRow[];
   staff: StaffRow[];
   scout_profile: ScoutRow[];
+  scouting_assignment: ScoutingAssignmentRow[];
+  scouting_report: ScoutingReportRow[];
   manager: ManagerRow[];
+  shortlist_entry: ShortlistRow[];
   manager_tenure: TenureRow[];
   manager_xp_entry: XpEntryRow[];
   club_tactic: TacticRow[];
@@ -121,9 +137,9 @@ export interface WorldTables {
 }
 
 export const WORLD_TABLES = [
-  'country', 'region', 'season', 'country_coefficient', 'league', 'club', 'stadium', 'club_facility', 'club_ai_profile', 'club_rivalry', 'club_season', 'club_objective', 'club_honour', 'club_finance',
-  'player', 'player_secondary_position', 'market_youth', 'player_attributes', 'player_potential', 'player_state', 'player_trait', 'player_career_goal', 'player_relationship', 'player_career_event', 'contract',
-  'staff', 'scout_profile', 'manager', 'manager_tenure', 'manager_xp_entry', 'club_tactic', 'tactic_familiarity', 'training_session', 'lineup_slot', 'inbox_message', 'competition', 'competition_season', 'competition_entry', 'final_standing',
+  'country', 'region', 'season', 'country_coefficient', 'league', 'club', 'stadium', 'club_facility', 'club_ai_profile', 'club_rivalry', 'club_season', 'club_objective', 'club_honour', 'club_finance', 'finance_entry',
+  'player', 'player_secondary_position', 'market_youth', 'player_attributes', 'player_potential', 'player_state', 'player_trait', 'player_career_goal', 'player_relationship', 'player_career_event', 'contract', 'loan', 'transfer_offer',
+  'staff', 'scout_profile', 'scouting_assignment', 'scouting_report', 'manager', 'shortlist_entry', 'manager_tenure', 'manager_xp_entry', 'club_tactic', 'tactic_familiarity', 'training_session', 'lineup_slot', 'inbox_message', 'competition', 'competition_season', 'competition_entry', 'final_standing',
   'competition_stage', 'stage_club', 'knockout_tie', 'match', 'match_event', 'match_stats', 'player_match_stats', 'player_injury', 'player_suspension', 'player_season_stats', 'player_development', 'transfer', 'processed_step', 'id_sequence',
 ] as const satisfies readonly (keyof WorldTables)[];
 

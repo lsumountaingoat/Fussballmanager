@@ -4,6 +4,7 @@ import { WORLD_TABLES, type MatchRow, type WorldTables } from '@fm/engine';
 import { advanceCompetitions, prepareCompetitions } from './competitions.ts';
 import { addDays, SimulationContext } from './context.ts';
 import { lateSignings, monthlyDevelopment, recoverPlayers, trainingInjuries } from './daily.ts';
+import { dailyFinance, matchDayFinance } from './finance.ts';
 import { playMatches } from './match-day.ts';
 import { closeSeason, openSeason } from './season.ts';
 import { WorldStore } from './store.ts';
@@ -42,6 +43,8 @@ export class Simulator {
     trainingInjuries(sim);
     const matches = playMatches(sim);
     if (matches.length > 0) advanceCompetitions(sim, matches);
+    matchDayFinance(sim, matches);
+    dailyFinance(sim);
     monthlyDevelopment(sim);
     lateSignings(sim);
     const seasonEnded = date.slice(5) === '06-30';

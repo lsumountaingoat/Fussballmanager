@@ -3,6 +3,7 @@ import { xpForNextLevel, type MatchRow, type StageRow, type TableRow } from '@fm
 import { ageOn } from '../calendar-age.ts';
 import { managerLevel } from '../career.ts';
 import { standingOf } from '../simulation/competitions.ts';
+import { postMessage } from '../simulation/messages.ts';
 import type { SimulationContext } from '../simulation/context.ts';
 import { savedSlots } from './commands.ts';
 import {
@@ -144,12 +145,7 @@ export function inboxMessages(sim: SimulationContext): MessageView[] {
     .map((m) => ({ messageId: m.messageId, category: m.category, sender: m.sender, subject: m.subject, body: m.body, date: m.sentOn, importance: m.importance, read: m.readOn !== null, playerId: m.playerId }));
 }
 
-export function postMessage(sim: SimulationContext, message: { category: MessageView['category']; sender: string; subject: string; body: string; importance?: 1 | 2 | 3; playerId?: number }): void {
-  sim.store.insert('inbox_message', {
-    messageId: sim.store.nextId('inbox_message'), category: message.category as never, sender: message.sender, subject: message.subject, body: message.body, sentOn: sim.date, importance: message.importance ?? 1,
-    eventId: null, playerId: message.playerId ?? null, clubId: sim.userClubId, readOn: null,
-  });
-}
+export { postMessage };
 
 // ─────────── Kader und Spielerprofil ───────────
 

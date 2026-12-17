@@ -77,6 +77,7 @@ const WINDOW: Partial<Record<keyof WorldTables, string>> = {
   transfer: 'season_id = ?', player_season_stats: 'season_id = ?', player_development: 'season_id = ?', market_youth: 'season_id = ?', club_objective: 'season_id = ?', club_season: 'season_id = ?',
   processed_step: "game_date >= CAST(? AS INTEGER) || '-07-01'",
   player_injury: "status = 'active' OR return_date >= CAST(? AS INTEGER) || '-07-01'",
+  finance_entry: 'season_id >= ? - 1',
   inbox_message: "sent_on >= (CAST(? AS INTEGER) - 1) || '-07-01'",
   manager: "career_status <> 'retired'",
   manager_tenure: "end_date IS NULL OR end_date >= CAST(? AS INTEGER) || '-06-30'",

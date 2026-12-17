@@ -30,3 +30,5 @@ export * from './world/model.ts';
 export * from './world/names.ts';
 export * from './world/player-factory.ts';
 export * from './world/squads.ts';
+export * from './finance/finance.ts';
+export { economyOfRows, homeMatchesOf, yearlyOutflow } from './world/clubs.ts';

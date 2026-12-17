@@ -1,5 +1,6 @@
 /** Einzige Quelle für Balancing-Werte. Keine Engine und keine Oberfläche definiert eigene Spielkonstanten. */
 import { calendarConfig, competitionConfig } from './competition.ts';
+import { financeConfig } from './finance.ts';
 import { developmentConfig } from './development.ts';
 import { eventConfig, fitnessConfig, injuryConfig, suspensionConfig } from './incidents.ts';
 import { managerConfig } from './manager.ts';
@@ -30,12 +31,14 @@ export const gameBalanceConfig = {
   competition: competitionConfig,
   calendar: calendarConfig,
   economy: economyConfig,
+  finance: financeConfig,
 } as const;
 
 export type GameBalanceConfig = typeof gameBalanceConfig;
 
 export * from './competition.ts';
 export * from './development.ts';
+export * from './finance.ts';
 export * from './incidents.ts';
 export * from './manager.ts';
 export * from './market.ts';

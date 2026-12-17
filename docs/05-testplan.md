@@ -100,6 +100,11 @@ Die Zielwerte sind Startwerte. Änderungen werden in `01-entscheidungen.md` begr
 | T-64 | Ticker mit Eingriffen | ohne Eingriff gleich wie Schnellspiel |
 | T-65 | Neu laden mitten in der Saison | gleicher Verlauf |
 | T-66 | Kein Potenzial in Ansichten | Ansichten unabhängig vom verdeckten Potenzial |
+| T-70 | Wirtschaftsformeln (Auslastung, Preisgeld, Unterhalt, Status, Budgets) | monoton und begrenzt |
+| T-71 | Konto gleich Anfangsstand plus Summe der Buchungen, alle Vereine | exakt |
+| T-72 | Kein Konto unter dem Kreditrahmen, `checkWorld` leer | ja |
+| T-73 | Eintritt nur bei Heimspielen ohne neutralen Platz | ja |
+| T-74 | Preisgeld: Meister mehr als Letzter in jeder Liga | ja |
 | B-10 | Browser: alle Bereiche, Profil, Taktik, Spieltag mit Wechsel, Bericht, Neustart, Export, Import, zweiter Tab (Handy und Computer) | besteht |
 
 ## 6. Managertypen für den Release-Test

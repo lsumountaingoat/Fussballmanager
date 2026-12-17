@@ -6,6 +6,7 @@ import {
 import { ageOn } from '../calendar-age.ts';
 import { competitionSeasonId, playoffWinners, standingOf } from './competitions.ts';
 import { addDays, monthsBetween, type SimulationContext } from './context.ts';
+import { closeSeasonFinance, openSeasonFinance } from './finance.ts';
 import { planningClub, poolPlayer, refreshRoles, signPlayer } from './squads.ts';
 import { PLAYER_DETAIL_TABLES, attributesJson, type TableName } from './store.ts';
 
@@ -17,6 +18,7 @@ const label = (year: number): string => `${year}/${String((year + 1) % 100).padS
  */
 export function closeSeason(sim: SimulationContext): void {
   const outcomes = finishCompetitions(sim);
+  sim.step('finance', () => closeSeasonFinance(sim, new Map([...outcomes.values()].flatMap(({ table }) => table.map((r) => [r.clubId, { place: r.position, clubs: table.length }] as const)))));
   sim.step('objectives', () => evaluateObjectives(sim, outcomes));
   sim.step('movement', () => moveClubs(sim, outcomes));
   sim.step('reputation', () => updateReputation(sim, outcomes));
@@ -239,6 +241,7 @@ export function openSeason(sim: SimulationContext): void {
   sim.step('departures', () => clearFreeAgents(sim, earlierFree));
   sim.step('staff', () => renewStaff(sim, ctx.names));
   sim.step('values', () => updateValues(sim));
+  sim.step('finance-open', () => openSeasonFinance(sim));
   sim.step('new-objectives', () => setObjectives(sim));
   store.reindex();
   sim.reindex();
@@ -259,6 +262,9 @@ function startCalendar(sim: SimulationContext): void {
   store.archiveWhere('final_standing', (f) => !kept.has(f.competitionSeasonId));
   for (const table of ['match', 'match_event', 'match_stats', 'player_match_stats', 'knockout_tie', 'stage_club', 'competition_stage', 'transfer', 'player_season_stats', 'player_development', 'market_youth', 'club_objective'] as const) store.archiveWhere(table as TableName, () => true);
   store.archiveWhere('processed_step', (s) => s.gameDate < `${seasonId}-07-01`);
+  // Von der KI bleiben nur zwei Saisonen an Buchungen, vom Spieler alle in der Datei.
+  store.deleteWhere('finance_entry', (e) => e.seasonId < seasonId - 1 && e.clubId !== sim.userClubId);
+  store.archiveWhere('finance_entry', (e) => e.seasonId < seasonId - 1);
   store.archiveWhere('inbox_message', (m) => m.sentOn < `${seasonId - 1}-07-01`);
   store.deleteWhere('player_injury', (i) => i.status === 'healed' && i.returnDate < addDays(i.startDate, injuryConfig.keepHistoryFromDays) && store.contractOf.get(i.playerId)?.clubId !== sim.userClubId);
   store.archiveWhere('player_injury', (i) => i.status === 'healed');

@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p apps/web",
     "check": "npm run typecheck && npm test",
     "calibrate:population": "node tools/calibrate-population.ts",
+    "calibrate:finance": "node tools/calibrate-finance.ts",
     "calibrate:career": "node tools/calibrate-career.ts",
     "simulate": "node tools/simulate.ts",
     "calibrate:match": "node tools/calibrate-match.ts",

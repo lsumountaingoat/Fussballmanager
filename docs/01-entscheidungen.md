@@ -253,6 +253,25 @@ Ich lege dafür jeweils Startwerte fest, begründe sie hier und teste sie.
 - Noch nicht umgesetzte Bereiche (Training, Scouting, Transfers, Manager, Welt), die Potenzialspalte, Vorstandszufriedenheit und Attribute fremder Spieler fehlen sichtbar nicht, statt vorgetäuscht zu werden (Etappe 5/6). Standardsituationen und Teamansprache sind noch offen.
 - Automatische Stopps: Spieltag, Verletzung eines Stammspielers, Saisonende. Weitere Stopps folgen mit ihren Systemen.
 
+## Etappe 5: Wirtschaft (5.1, 5.2)
+
+**Ursprünglich:** Konto und Budgets waren Vielfache der Lohnsumme, ohne Einnahmen und Ausgaben (Platzhalter aus Etappe 2).
+
+**Problem:** Geld war keine begrenzende Ressource (Bible 0, Punkt 7), und die KI hätte keine Grenze für Löhne und Transfers gehabt.
+
+**Neu:**
+- Einnahmen: Eintritt (Zuschauer mal Preis, je Heimspiel), TV-Gelder und Sponsoring (Ligawert mal Ruf-Verhältnis), Merchandising (Fanbasis), Preisgeld nach Schlussrang und Pokalrunde. Reservevereine spielen nicht in der Simulation und bekommen Eintritt und Preisgeld als Durchschnitt über die Woche.
+- Ausgaben: Spielerlöhne, Personal, Prämien (KI: 4 % der Lohnsumme, Mensch: tatsächliche Prämien je Einsatz und Tor), Stadion und Einrichtungen je Stufe.
+- Ligawerte (`financeConfig.leagues`) kalibriert mit `npm run calibrate:finance`: Lohnquote im Mittel 64 bis 76 %, Gewinnmarge im Mittel 2 bis 8 %, einzelne Vereine zwischen -27 und +30 %.
+- Der Mensch bucht jeden Montag und bei jedem Heimspiel einzeln. KI-Vereine werden am Monatsersten für den Vormonat abgerechnet, mit Summen je Art. Von der KI bleiben zwei Saisonen an Buchungen, vom Menschen alle.
+- Zahlungsunfähig: Fällt das Konto unter den Kreditrahmen, schiesst ein Investor die Lücke ein (als Schulden), der Ruf sinkt um 2, bis zum Saisonwechsel gilt Status «zahlungsunfähig» ohne Transferbudget.
+- Saisonbeginn: Schulden werden mit 25 % des Geldes über der Rücklage getilgt, Überschuss über 0,9 Jahresausgaben fliesst zu 40 % an die Eigentümer, Status, Kreditrahmen und Budgets werden neu festgelegt. Ohne die Ausschüttung häuft sich das Geld der Welt an (gemessen: nach sechs Saisonen im Schnitt 7 Mio. je Verein).
+- Zuschauerzahl wird bei jedem Spiel gespeichert (`match.attendance`).
+
+**Auswirkung:** Der Finanzstatus entscheidet über das Transferbudget (angespannt 40 %, kritisch 0 %). Neue Tabellen im Speicher: `finance_entry`, `loan`, `transfer_offer`, `scouting_assignment`, `scouting_report`, `shortlist_entry` (alle schon in 0001, keine neue Migration).
+
+**Testergebnis:** T-70 bis T-74 grün. Das Konto jedes Vereins ändert sich über eine Saison genau um die Summe seiner Buchungen. Gefundener Fehler: Ein zwischengespeicherter Ruf nach einer Rettung liess Neuladen und Weiterspielen auseinanderlaufen (T-28).
+
 ## Quellen
 
 - [2026-27 English Football League](https://en.wikipedia.org/wiki/2026%E2%80%9327_English_Football_League), [Championship-Playoffs mit sechs Teams](https://www.skysports.com/football/news/12040/13515549/championship-play-offs-efl-confirms-expansion-from-four-to-six-teams-from-2026-27-season-onwards), [League Two](https://ontourfootball.com/news/league-two-promotion-and-relegation-explained-the-play-off-rules-and-the-road-from-the-national-league)

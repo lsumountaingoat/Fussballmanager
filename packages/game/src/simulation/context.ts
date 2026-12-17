@@ -1,5 +1,5 @@
 import { LEAGUES, type CountryKey, type LeagueConfig } from '@fm/config';
-import { createRng, type InjuryRow, type MatchResult, type MatchRow, type Rng, type SeasonStatsRow, type StageRow, type SuspensionRow, type TieRow } from '@fm/engine';
+import { createRng, type ClubEconomy, type FinanceRow, type InjuryRow, type MatchResult, type MatchRow, type Rng, type SeasonStatsRow, type StageRow, type SuspensionRow, type TieRow } from '@fm/engine';
 import type { WorldStore } from './store.ts';
 
 /** Laufender Zustand einer Simulation: Weltspeicher, Datum und Nachschlagewerke der aktuellen Saison. */
@@ -25,6 +25,9 @@ export class SimulationContext {
   readonly relationshipSum = new Map<number, number>();
   /** Resultate von Spielen, die der Spieler selbst geführt hat. `playMatch` übernimmt sie statt zu rechnen. */
   readonly userResults = new Map<number, MatchResult>();
+  /** Wirtschaftsdaten je Verein, gültig bis zum nächsten Saisonwechsel. */
+  readonly economies = new Map<number, ClubEconomy>();
+  readonly finances = new Map<number, FinanceRow>();
 
   constructor(store: WorldStore, seed: string, date: string, userClubId: number) {
     this.store = store;
@@ -96,6 +99,9 @@ export class SimulationContext {
       this.stats.set(`${s.playerId}:${s.clubId}:${s.competitionId}`, s);
       this.minutes.set(s.playerId, (this.minutes.get(s.playerId) ?? 0) + s.minutesPlayed);
     }
+    this.economies.clear();
+    this.finances.clear();
+    for (const f of world.club_finance) this.finances.set(f.clubId, f);
     for (const i of world.player_injury) if (i.status === 'active') this.injuries.set(i.playerId, i);
     for (const s of world.player_suspension) this.addSuspension(s);
     this.refreshRelationships();

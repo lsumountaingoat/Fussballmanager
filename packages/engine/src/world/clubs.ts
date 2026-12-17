@@ -1,12 +1,13 @@
 import {
-  CLUB_STRATEGIES, competitionConfig, COUNTRIES, COUNTRY_START, matchConfig, NATIONS, worldConfig, type ClubStrategy, type CountryKey, type LeagueConfig,
+  CLUB_STRATEGIES, competitionConfig, financeConfig, COUNTRIES, COUNTRY_START, matchConfig, NATIONS, worldConfig, type ClubStrategy, type CountryKey, type LeagueConfig,
 } from '@fm/config';
 import { leaguesOf } from '../competition/league-structure.ts';
 import type { Rng } from '../core/rng.ts';
 import { roundMoney } from '../market/valuation.ts';
 import { agree, agreeFrench, CLUB_COLORS, CLUB_PATTERNS, PLACE_PARTS, REGIONS, STADIUM_PATTERNS, STADIUM_WORDS, type PlaceStyle } from './data/places.ts';
 import { isReservedPlace, normalizeName } from './data/reserved-names.ts';
-import type { WorldTables } from './model.ts';
+import type { ClubRow, StadiumRow, WorldTables } from './model.ts';
+import { budgets, expectedRevenue, financeStatus, incomeKey, leagueReputationOf, weeklyUpkeep, type ClubEconomy, type Upkeep } from '../finance/finance.ts';
 import { pickWeighted, talentIndex } from './talent-origin.ts';
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
@@ -213,21 +214,43 @@ function createRivalries(world: WorldTables, drafts: readonly ClubDraft[], rng: 
   }
 }
 
-/** Konten und Budgets aus der Lohnsumme. Vorläufig bis zum Wirtschaftsmodell in Etappe 5. */
+/** Wirtschaftsdaten eines Vereins aus den Tabellenzeilen. */
+export function economyOfRows(club: ClubRow, stadium: StadiumRow, country: CountryKey, tier: number | null): ClubEconomy {
+  return {
+    leagueKey: incomeKey(country, tier), country, leagueReputation: leagueReputationOf(country, tier), reputation: club.reputation, fanbaseSize: club.fanbaseSize,
+    capacity: stadium.capacity, ticketPrice: stadium.ticketPrice, atmosphere: stadium.atmosphere,
+  };
+}
+
+/** Heimspiele einer Saison, soweit der Plan sie festlegt. Reservevereine spielen nicht in der Simulation, für sie zählt ein Durchschnitt. */
+export function homeMatchesOf(league: LeagueConfig | null): number {
+  return league ? Math.round(((league.clubs - 1) * league.roundRobins) / 2) : financeConfig.reserveHomeMatches;
+}
+
+/** Jahresausgaben ohne Transfers: Löhne, Personal, Prämien, Unterhalt. */
+export function yearlyOutflow(wagesPerWeek: number, staffPerWeek: number, upkeep: Upkeep): number {
+  const upkeepWeek = upkeep.stadium + upkeep.scouting + upkeep.training + upkeep.youthAcademy + upkeep.facilities;
+  return (wagesPerWeek * (1 + financeConfig.aiBonusShare) + staffPerWeek + upkeepWeek) * financeConfig.weeksPerYear;
+}
+
+/** Konten und Budgets aus dem Wirtschaftsmodell (Bible 13, docs/01-entscheidungen.md). */
 export function createFinances(world: WorldTables, drafts: readonly ClubDraft[]): void {
   const cfg = worldConfig.startFinance;
   const wages = new Map<number, number>();
+  const staff = new Map<number, number>();
   for (const c of world.contract) wages.set(c.clubId, (wages.get(c.clubId) ?? 0) + c.weeklySalary);
-  for (const s of world.staff) if (s.clubId) wages.set(s.clubId, (wages.get(s.clubId) ?? 0) + s.weeklySalary);
+  for (const s of world.staff) if (s.clubId) staff.set(s.clubId, (staff.get(s.clubId) ?? 0) + s.weeklySalary);
+  const clubs = new Map(world.club.map((c) => [c.clubId, c]));
+  const stadiums = new Map(world.stadium.map((s) => [s.clubId, s]));
   for (const draft of drafts) {
-    const weekly = wages.get(draft.clubId)!;
-    const yearly = weekly * 52;
-    const balance = roundMoney(yearly * cfg.balance[draft.strategy]);
-    const debt = roundMoney(yearly * cfg.debt[draft.strategy]);
-    const cover = (balance - debt) / yearly;
-    world.club_finance.push({
-      clubId: draft.clubId, balance, debt, creditLimit: roundMoney(yearly * cfg.creditLimitShare), transferBudget: roundMoney(balance * cfg.transferBudgetShare), wageBudget: roundMoney(weekly * cfg.wageBudgetHeadroom),
-      status: cover > 0.4 ? 'veryStable' : cover > 0.1 ? 'stable' : cover > -0.25 ? 'strained' : 'critical',
-    });
+    const economy = economyOfRows(clubs.get(draft.clubId)!, stadiums.get(draft.clubId)!, draft.country, draft.league?.tier ?? null);
+    const levels = Object.fromEntries(world.club_facility.filter((f) => f.clubId === draft.clubId).map((f) => [f.facilityType, f.level]));
+    const outflow = yearlyOutflow(wages.get(draft.clubId) ?? 0, staff.get(draft.clubId) ?? 0, weeklyUpkeep(economy, levels));
+    const revenue = expectedRevenue(economy, homeMatchesOf(draft.league), economy.leagueReputation);
+    const balance = roundMoney(revenue * cfg.balance[draft.strategy]);
+    const debt = roundMoney(revenue * cfg.debt[draft.strategy]);
+    const status = financeStatus(balance, debt, outflow);
+    const { wageBudget, transferBudget } = budgets(draft.strategy, status, revenue, balance, debt, outflow);
+    world.club_finance.push({ clubId: draft.clubId, balance, debt, creditLimit: roundMoney(outflow * financeConfig.creditLimitShare), transferBudget, wageBudget: Math.max(wageBudget, roundMoney((wages.get(draft.clubId) ?? 0) * cfg.wageBudgetHeadroom)), status });
   }
 }

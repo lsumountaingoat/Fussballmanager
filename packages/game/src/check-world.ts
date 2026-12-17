@@ -1,4 +1,4 @@
-import { competitionConfig, COUNTRIES, LEAGUES, nationConfig, playerConfig, type Position } from '@fm/config';
+import { competitionConfig, COUNTRIES, economyConfig, LEAGUES, nationConfig, playerConfig, type Position } from '@fm/config';
 import { isReservedPerson, isReservedPlace, overall, type WorldTables } from '@fm/engine';
 import { ageOn } from './calendar-age.ts';
 
@@ -19,6 +19,13 @@ export function checkWorld(world: WorldTables, gameDate: string): string[] {
     const id = world.country.find((c) => c.key === key)!.countryId;
     const reserve = world.club.filter((c) => c.countryId === id && c.leagueId === null).length;
     expect(reserve === competitionConfig.reserveClubsPerCountry, `${key}: ${reserve} Reservevereine`);
+  }
+
+  expect(world.club_finance.length === world.club.length, 'Nicht jeder Verein hat ein Konto');
+  for (const f of world.club_finance) {
+    expect(f.balance >= -f.creditLimit, `Verein ${f.clubId}: Konto ${f.balance} unter dem Kreditrahmen`);
+    expect(f.debt >= 0 && f.wageBudget >= 0 && f.transferBudget >= 0, `Verein ${f.clubId}: negatives Budget`);
+    expect((economyConfig.financialStatus as readonly string[]).includes(f.status), `Verein ${f.clubId}: unbekannter Finanzstatus ${f.status}`);
   }
 
   const players = new Map(world.player.map((p) => [p.playerId, p]));

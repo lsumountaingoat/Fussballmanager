@@ -99,12 +99,11 @@ export const worldConfig = {
   weeklyWageByOverall: [
     [30, 150], [40, 300], [45, 450], [50, 700], [55, 1200], [60, 2000], [65, 3500], [70, 6000], [75, 11000], [80, 20000], [85, 38000], [90, 70000], [95, 120000], [100, 180000],
   ],
-  /** Startfinanzen als Anteil der jährlichen Lohnsumme. Vorläufig, Etappe 5 ersetzt sie durch ein Wirtschaftsmodell. */
+  /** Startfinanzen als Anteil der erwarteten Jahreseinnahmen (Bible 13). */
   startFinance: {
-    balance: { trainingClub: 0.3, thrifty: 0.45, ambitious: 0.2, traditional: 0.2, wealthy: 0.8, international: 0.7 } satisfies Record<ClubStrategy, number>,
-    debt: { trainingClub: 0.1, thrifty: 0, ambitious: 0.3, traditional: 0.4, wealthy: 0.1, international: 0.2 } satisfies Record<ClubStrategy, number>,
-    transferBudgetShare: 0.4,
-    creditLimitShare: 0.15,
+    balance: { trainingClub: 0.2, thrifty: 0.3, ambitious: 0.12, traditional: 0.12, wealthy: 0.45, international: 0.4 } satisfies Record<ClubStrategy, number>,
+    debt: { trainingClub: 0.03, thrifty: 0, ambitious: 0.1, traditional: 0.12, wealthy: 0.03, international: 0.06 } satisfies Record<ClubStrategy, number>,
+    /** Das Lohnbudget liegt zum Start mindestens so viel über der Lohnsumme, damit niemand schon überzogen beginnt. */
     wageBudgetHeadroom: 1.08,
   },
   contractYears: [{ years: 1, share: 27 }, { years: 2, share: 33 }, { years: 3, share: 25 }, { years: 4, share: 15 }],

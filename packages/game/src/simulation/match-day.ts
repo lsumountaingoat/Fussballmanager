@@ -6,6 +6,7 @@ import {
 } from '@fm/engine';
 import { ageOn } from '../calendar-age.ts';
 import { deciderOf, PLAYOFF_ORDER } from './competitions.ts';
+import { matchAttendance, userBonuses } from './finance.ts';
 import { addDays, type SimulationContext } from './context.ts';
 
 /** Spielt alle Spiele eines Tages, in der Reihenfolge ihrer Nummer. */
@@ -144,6 +145,7 @@ function record(sim: SimulationContext, match: MatchRow, result: MatchResult, co
   match.awayPenalties = result.penalties?.away ?? null;
   match.wentToExtraTime = result.extraTime ? 1 : 0;
   match.status = 'played';
+  match.attendance = matchAttendance(sim, match);
   store.touch('match', match);
   sim.countMatch(match);
   if (detailed) recordDetails(sim, match, result);
@@ -156,6 +158,7 @@ function record(sim: SimulationContext, match: MatchRow, result: MatchResult, co
     afterMatch(sim, clubId, own > against ? 'win' : own < against ? 'loss' : 'draw', lines);
   }
   for (const line of result.players) recordPlayer(sim, match, line, competitionId);
+  if (sim.userClubId !== 0 && (match.homeClubId === sim.userClubId || match.awayClubId === sim.userClubId)) userBonuses(sim, match, result.players);
 }
 
 /** Jedes Spiel in diesem Wettbewerb zählt für alle Gesperrten des Vereins. Neue Sperren kommen erst danach dazu. */

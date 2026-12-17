@@ -73,14 +73,14 @@ Die tägliche Speicherung ist fertig und in Node getestet. Im Browser läuft sie
 | 4.9 | ✅ Kalender, Inbox-Grundgerüst | UI 5, 16.3 |
 | 4.10 | ✅ Automatische Stopps | UI 16.2 |
 
-## Etappe 5: Management
+## Etappe 5: Management ▶
 
 **Fertig, wenn:** Menschen und KI auf demselben Transfermarkt handeln und die KI-Vereine über zehn Saisons zahlungsfähig bleiben.
 
 | Nr. | Aufgabe | Spec |
 |---|---|---|
-| 5.1 | Wirtschaftswerte je Liga festlegen und begründen | Bible 13 |
-| 5.2 | Einnahmen, Ausgaben, Budgets, Finanzstatus mit Folgen | Bible 13 |
+| 5.1 | ✅ Wirtschaftswerte je Liga festlegen und begründen | Bible 13 |
+| 5.2 | ✅ Einnahmen, Ausgaben, Budgets, Finanzstatus mit Folgen | Bible 13 |
 | 5.3 | Marktwert, Gehaltsvorstellung, Lohngefüge | Bible 12 |
 | 5.4 | Verhandlung mit Verein und Spieler, Klauseln, Boni | Master 17, UI 10 |
 | 5.5 | Verkauf, Leihe, Vorvertrag, Vertragslose | DB 7 |
