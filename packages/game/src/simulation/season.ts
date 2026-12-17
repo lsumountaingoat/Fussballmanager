@@ -6,7 +6,9 @@ import {
 import { ageOn } from '../calendar-age.ts';
 import { competitionSeasonId, playoffWinners, standingOf } from './competitions.ts';
 import { addDays, monthsBetween, type SimulationContext } from './context.ts';
+import { activatePreContracts, trimSquad } from './transfers.ts';
 import { closeSeasonFinance, openSeasonFinance } from './finance.ts';
+import { postMessage } from './messages.ts';
 import { planningClub, poolPlayer, refreshRoles, signPlayer } from './squads.ts';
 import { PLAYER_DETAIL_TABLES, attributesJson, type TableName } from './store.ts';
 
@@ -186,7 +188,7 @@ function removeFromGame(sim: SimulationContext, history: ReadonlySet<number>, er
   store.archiveWhere('player', (p) => history.has(p.playerId));
   store.archiveWhere('player_career_event', (e) => history.has(e.playerId));
   for (const id of [...history, ...erased]) for (const map of [store.player, store.state, store.attributes, store.potential, store.limits, store.secondary]) map.delete(id);
-  store.archiveWhere('contract', (c) => c.status !== 'active');
+  store.archiveWhere('contract', (c) => c.status !== 'active' && c.status !== 'pre_contract');
 }
 
 /** Alles, was vor dem 1. Juli der neuen Saison bereitstehen muss. `sim.date` ist schon der 1. Juli. */
@@ -205,7 +207,8 @@ export function openSeason(sim: SimulationContext): void {
       player.careerStatus = 'free_agent';
       store.touch('player', player);
     }
-    store.archiveWhere('contract', (c) => c.status !== 'active');
+    activatePreContracts(sim, former);
+    store.archiveWhere('contract', (c) => c.status !== 'active' && c.status !== 'pre_contract');
   });
   const decisionAge = developmentConfig.youthDecisionAge;
   const adults = store.world.player.filter((p) => (p.careerStatus === 'youth' || p.careerStatus === 'abroad') && ageOn(p.dateOfBirth, date) >= decisionAge);
@@ -221,6 +224,7 @@ export function openSeason(sim: SimulationContext): void {
       const playerId = ctx.generate(() => createStopgap(ctx.world, seasonId, sim.countryOf(clubId), SQUAD_GROUPS[group][0], planningClub(sim, clubId).level, i));
       signPlayer(sim, playerId, clubId, date, sim.rng('contract', seasonId, playerId));
     });
+    for (const clubId of [...store.squad.keys()].sort((a, b) => a - b)) if (clubId !== sim.userClubId) trimSquad(sim, clubId);
     for (const clubId of store.squad.keys()) refreshRoles(sim, clubId);
     for (const [playerId, clubId] of former) {
       if (store.contractOf.get(playerId)?.clubId === clubId || store.player.get(playerId)!.careerStatus !== 'free_agent') continue;
@@ -265,6 +269,7 @@ function startCalendar(sim: SimulationContext): void {
   // Von der KI bleiben nur zwei Saisonen an Buchungen, vom Spieler alle in der Datei.
   store.deleteWhere('finance_entry', (e) => e.seasonId < seasonId - 1 && e.clubId !== sim.userClubId);
   store.archiveWhere('finance_entry', (e) => e.seasonId < seasonId - 1);
+  store.archiveWhere('transfer_offer', (o) => !['pending', 'negotiation', 'accepted'].includes(o.status) && o.createdOn < `${seasonId}-07-01`);
   store.archiveWhere('inbox_message', (m) => m.sentOn < `${seasonId - 1}-07-01`);
   store.deleteWhere('player_injury', (i) => i.status === 'healed' && i.returnDate < addDays(i.startDate, injuryConfig.keepHistoryFromDays) && store.contractOf.get(i.playerId)?.clubId !== sim.userClubId);
   store.archiveWhere('player_injury', (i) => i.status === 'healed');
@@ -328,6 +333,8 @@ function openMarketForYouth(sim: SimulationContext, ctx: Generation): void {
     store.touch('player', player);
     store.insert('market_youth', { playerId, seasonId });
   }
+  const total = selection.playerIds.length + created.length;
+  postMessage(sim, { category: 'transfers', sender: 'Scouting', subject: `${total} neue 18-Jährige auf dem Markt`, body: `${total} 18-jährige Spieler ohne Verein stehen zur Verfügung. Du findest sie im Transfermarkt unter «Neue 18-Jährige».`, importance: 2 });
   const known = new Set(store.world.player_career_event.map((e) => e.playerId));
   const leaving = rest.filter((p) => p.careerStatus === 'youth' || (p.careerStatus === 'abroad' && ageOn(p.dateOfBirth, date) > developmentConfig.abroadMaxAge));
   leaveFootball(sim, leaving.map((p) => p.playerId), known);

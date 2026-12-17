@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { game } from '../client.ts';
 import { date, money } from '../ui/format.ts';
 import { ATTRIBUTE, ATTRIBUTE_GROUP, ROLE, STATUS, TRAIT } from '../ui/labels.ts';
+import { TransferTab } from './TransferTab.tsx';
 import { Badge, Card, ClubLink, Loading, Meter, PageTitle, Tabs, Tag, useNav, useView } from '../ui/kit.tsx';
 
 const TABS = [['overview', 'Überblick'], ['attributes', 'Attribute'], ['development', 'Entwicklung'], ['performance', 'Leistung'], ['contract', 'Vertrag'], ['career', 'Karriere']] as const;
+const TABS_OTHER = [...TABS.slice(0, 5), ['transfer', 'Transfer'], TABS[5]] as const;
 const EVENT: Record<string, string> = { debut: 'Debüt', transfer: 'Wechsel', title: 'Titel', injury: 'Verletzung', award: 'Auszeichnung', milestone: 'Meilenstein', retirement: 'Rücktritt' };
 
 export function PlayerPage({ id }: { id: number }) {
   const nav = useNav();
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>('overview');
+  const [tab, setTab] = useState<(typeof TABS_OTHER)[number][0]>('overview');
   const { data: p, error } = useView(() => game.player(id), [id]);
   if (!p) return <Loading error={error} />;
   const totals = p.seasonStats.reduce((t, s) => ({ apps: t.apps + s.appearances, goals: t.goals + s.goals, assists: t.assists + s.assists, minutes: t.minutes + s.minutes }), { apps: 0, goals: 0, assists: 0, minutes: 0 });
@@ -24,14 +26,15 @@ export function PlayerPage({ id }: { id: number }) {
         </div>
         <div className="text-right"><p className="text-sm text-muted">Marktwert</p><p className="num text-xl font-extrabold">{money(p.marketValue)}</p>{p.contract && <p className="text-sm text-muted">Vertrag bis {date(p.contract.end)}</p>}</div>
       </div>
-      <Tabs label="Bereiche des Spielerprofils" tabs={TABS} value={tab} onChange={setTab} />
+      <Tabs label="Bereiche des Spielerprofils" tabs={p.own ? TABS : TABS_OTHER} value={tab} onChange={setTab} />
+      {tab === 'transfer' && <TransferTab id={id} marketValue={p.marketValue} />}
       {tab === 'overview' && (
         <div className="grid gap-4 md:grid-cols-2">
           <Card title="Zustand"><div className="space-y-3"><Meter label="Fitness" value={p.condition.fitness} /><Meter label="Moral" value={p.condition.morale} /><Meter label="Form" value={p.condition.form} /></div>{p.note && <p className="mt-3 text-sm text-warn">{p.note}</p>}</Card>
           <Card title="Rolle und Charakter">
             <p>{p.contract ? ROLE[p.contract.role] : 'Keine Rolle, ohne Verein'}</p>
             <p className="mt-1 text-sm text-muted">{p.traits.length === 0 ? 'Keine auffälligen Eigenschaften' : p.traits.map((t) => TRAIT[t] ?? t).join(', ')}</p>
-            {!p.own && <p className="mt-3 text-sm text-muted">Das Potenzial fremder Spieler zeigen später Scouting-Berichte.</p>}
+            {!p.own && <p className="mt-3 text-sm text-muted">Das Potenzial fremder Spieler zeigen Scouting-Berichte im Reiter «Transfer».</p>}
           </Card>
           <Card title="Letzte Leistungen" className="md:col-span-2">
             {p.recent.length === 0 ? <p className="text-muted">Noch kein Einsatz in dieser Saison.</p> : (
@@ -49,7 +52,7 @@ export function PlayerPage({ id }: { id: number }) {
             </Card>
           ))}
         </div>
-      ) : <Card><p>Die Attribute fremder Spieler kennst du nur über Scouting-Berichte. Die gibt es mit den Transfers in einer späteren Version.</p></Card>)}
+      ) : <Card><p>Die Attribute fremder Spieler siehst du nicht. Scouting-Berichte mit Spannen für Stärke und Potenzial findest du im Reiter «Transfer».</p></Card>)}
       {tab === 'development' && (
         <Card title="Entwicklung">
           {p.development.length === 0 ? <p className="text-muted">Die Entwicklung wird jeweils am Saisonende festgehalten. Bisher gibt es noch keinen Eintrag.</p> : (
@@ -70,7 +73,6 @@ export function PlayerPage({ id }: { id: number }) {
       {tab === 'contract' && (p.contract ? (
         <Card title="Vertrag">
           <dl className="divide-y divide-line">{([['Lohn pro Woche', money(p.contract.weeklySalary)], ['Beginn', date(p.contract.start)], ['Ende', date(p.contract.end)], ['Rolle', ROLE[p.contract.role]!], ['Ausstiegsklausel', p.contract.releaseClause ? money(p.contract.releaseClause) : 'keine'], ['Antrittsprämie', money(p.contract.signingBonus)], ['Prämie pro Einsatz', money(p.contract.appearanceBonus)], ['Prämie pro Tor', money(p.contract.goalBonus)]] as const).map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2"><dt className="text-muted">{k}</dt><dd className="num font-semibold">{v}</dd></div>)}</dl>
-          <p className="mt-3 text-sm text-muted">Verhandeln kannst du mit den Transfers in einer späteren Version.</p>
         </Card>
       ) : <Card><p>{p.name} hat keinen Vertrag.</p></Card>)}
       {tab === 'career' && (

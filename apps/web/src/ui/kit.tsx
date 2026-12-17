@@ -5,7 +5,8 @@ import { Crest } from './Crest.tsx';
 /** Wohin man in der Karriere navigieren kann. */
 export type Route =
   | { name: 'dashboard' } | { name: 'inbox' } | { name: 'squad' } | { name: 'player'; id: number } | { name: 'tactics' }
-  | { name: 'competitions'; key?: string } | { name: 'club'; id?: number } | { name: 'calendar' } | { name: 'match' };
+  | { name: 'competitions'; key?: string } | { name: 'club'; id?: number } | { name: 'calendar' } | { name: 'match' }
+  | { name: 'transfers'; tab?: 'search' | 'offers' | 'watch' } | { name: 'scouting' } | { name: 'finance' };
 
 export interface Nav {
   readonly route: Route;

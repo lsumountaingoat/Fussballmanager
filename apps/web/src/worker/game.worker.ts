@@ -1,6 +1,6 @@
 import sqlite3InitModule, { type Sqlite3Static } from '@sqlite.org/sqlite-wasm';
 import { readRows, SaveTooNewError, type Migration, type SqlDriver } from '@fm/db';
-import { CareerInputError, careerView, createSave, GameSession, loadSave, PlayError, type LoadedSave } from '@fm/game';
+import { CareerInputError, careerView, createSave, GameSession, loadSave, PlayError, ScoutingError, TransferError, type LoadedSave } from '@fm/game';
 import { UserFacingError, type GameApi, type Request, type Response, type SaveSummary, type StartInfo } from './protocol.ts';
 import { createMemoryStore, createPersistentStore, createSnapshotStore, type SaveStore } from './stores.ts';
 
@@ -186,6 +186,22 @@ const api: { [M in keyof GameApi]: (...args: Parameters<GameApi[M]>) => Promise<
   async tactics() { return session().tactics(); },
   async preview() { return session().preview(); },
 
+  async market(filter) { return session().market(filter); },
+  async transferInfo(id) { return session().transferInfo(id); },
+  async offers() { return session().offers(); },
+  async checkTerms(id, terms) { return session().checkTerms(id, terms); },
+  async finance() { return session().finance(); },
+  async scouting() { return session().scouting(); },
+  makeOffer: (id, fee, kind) => change((s) => s.makeOffer(id, fee, kind)),
+  answerClub: (id, fee) => change((s) => s.answerClub(id, fee)),
+  submitTerms: (id, terms) => change((s) => s.submitTerms(id, terms)),
+  acceptCounter: (id) => change((s) => s.acceptCounter(id)),
+  withdrawOffer: (id) => change((s) => s.withdrawOffer(id)),
+  answerIncoming: (id, answer) => change((s) => s.answerIncoming(id, answer)),
+  assignScout: (input) => change((s) => s.assignScout(input)),
+  cancelScout: (id) => change((s) => s.cancelScout(id)),
+  shortlist: (id, priority, note) => change((s) => s.shortlist(id, priority, note)),
+
   setTactic: (c) => change((s) => s.setTactic(c)),
   setLineup: (starters, bench) => change((s) => s.setLineup(starters, bench)),
   automaticLineup: () => change((s) => s.automaticLineup()),
@@ -254,7 +270,7 @@ addEventListener('message', (event: MessageEvent<Request>) => {
       const result = await (api[method] as (...a: unknown[]) => Promise<unknown>)(...args);
       send({ id, ok: true, result });
     } catch (error) {
-      const expected = error instanceof UserFacingError || error instanceof CareerInputError || error instanceof PlayError || error instanceof SaveTooNewError;
+      const expected = error instanceof UserFacingError || error instanceof CareerInputError || error instanceof PlayError || error instanceof TransferError || error instanceof ScoutingError || error instanceof SaveTooNewError;
       if (!expected) console.error(error);
       send({ id, ok: false, message: error instanceof Error ? error.message : String(error), expected });
     }

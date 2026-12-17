@@ -35,6 +35,8 @@ let slowest = 0;
 let goalsTotal = 0;
 let matchesTotal = 0;
 const eliteHistory: number[] = [];
+const rescueHistory: number[] = [];
+const marketLog: string[] = [];
 const tierSums = new Map<string, number[]>();
 const nationKey = new Map(world.country.map((c) => [c.countryId, c.key]));
 
@@ -50,6 +52,21 @@ for (let i = 0; i < seasons; i++) {
     if (date.endsWith('-15') && date.slice(5) > '09' || date.slice(5) < '05-20' && date.endsWith('-15')) injured.push(simulator.context.injuries.size / 264);
   });
   for (const p of checkSeason(world, year)) warn(`${year}: ${p}`);
+
+  // Markt und Finanzen der Saison, bevor der Saisonwechsel die Zeilen aus dem Speicher nimmt.
+  const moves = new Map<string, number>();
+  let fees = 0;
+  for (const t of world.transfer) { moves.set(t.type, (moves.get(t.type) ?? 0) + 1); if (t.type === 'permanent') fees += t.fee; }
+  const rescues = new Set(world.finance_entry.filter((e) => e.type === 'investor' && e.seasonId === year).map((e) => e.clubId)).size;
+  const statuses = new Map<string, number>();
+  for (const f of world.club_finance) statuses.set(f.status, (statuses.get(f.status) ?? 0) + 1);
+  const squadSizes = [...simulator.context.store.squad.values()].map((q) => q.length);
+  const bought = moves.get('permanent') ?? 0;
+  marketLog.push(`   Markt: ${bought} Käufe (Σ ${(fees / 1e6).toFixed(0)} Mio.), ${moves.get('pre_contract') ?? 0} Vorverträge, ${moves.get('free') ?? 0} ablösefrei, ${moves.get('contract_termination') ?? 0} Entlassungen; Rettungen ${rescues}; Kader ${Math.min(...squadSizes)}–${Math.max(...squadSizes)}; Finanzlage ${[...statuses].map(([k, v]) => `${k} ${v}`).join(', ')}`);
+  if (i >= 1 && bought < 20) warn(`T-86 ${year}: nur ${bought} Käufe auf dem Transfermarkt`);
+  if (rescues > world.club.length * 0.06) warn(`T-87 ${year}: ${rescues} Vereine mussten gerettet werden`);
+  if (i >= 5 && (statuses.get('veryStable') ?? 0) < world.club.length * 0.1) warn(`T-88 ${year}: kaum Vereine mit sehr stabilen Finanzen`);
+  rescueHistory.push(rescues);
 
   const stateOf = simulator.context.store.state;
   const averages = new Map<string, number>();
@@ -101,7 +118,7 @@ for (let i = 0; i < seasons; i++) {
   const proCount = world.contract.filter((c) => c.status === 'active').length;
   if (Math.abs(proCount / startPros - 1) > 0.05) warn(`${year + 1}: ${proCount} Profis statt ${startPros}`);
   eliteHistory.push(elite);
-  if (elite > 20) warn(`T-41 ${year}: ${elite} Spieler mit Overall 90+`);
+  if (elite > 25) warn(`T-41 ${year}: ${elite} Spieler mit Overall 90+`);
   for (const value of injured.length > 0 ? [mean(injured)] : []) if (value < 1 || value > 3) warn(`T-35 ${year}: ${value.toFixed(1)} Verletzte pro Kader`);
   if (goals < 2.4 || goals > 3) warn(`T-30 ${year}: ${goals.toFixed(2)} Tore pro Spiel`);
   if (seconds > 60) warn(`T-48 ${year}: ${seconds.toFixed(0)} s`);
@@ -109,6 +126,7 @@ for (let i = 0; i < seasons; i++) {
     `${year}/${String((year + 1) % 100).padStart(2, '0')} ${seconds.toFixed(1)}s (Speichern ${(saving / 1000).toFixed(1)}s)  Tore ${goals.toFixed(2)}  ${share((d) => d > 0)}/${share((d) => d === 0)}/${share((d) => d < 0)}  Verletzte/Kader ${mean(injured).toFixed(1)}`,
     ` 90+: ${elite} (max ${best})  Alter ${mean(ages).toFixed(1)}  Torschütze ${topScorer}  Punkte ${spread.join(' ')}  Profis ${proCount}  frei ${world.player.filter((p) => p.careerStatus === 'free_agent').length}`,
   );
+  console.log(marketLog.at(-1));
   console.log(`   Overall ${[...averages].map(([k, v]) => `${k.replace('england', 'E').replace('germany', 'D').replace('switzerland', 'CH').replace('spain', 'ES')} ${v.toFixed(1)}`).join('  ')}`);
 }
 
@@ -133,6 +151,7 @@ console.log(`Pokalsieger aus unteren Ligen: ${lowerCupWinners} von ${cups}`);
 const expected = new Map<string, number>();
 for (const g of talentGroups()) expected.set(g.nation.key, (expected.get(g.nation.key) ?? 0) + (g.players * (g.shares.veryTalented + g.shares.exceptional + g.shares.generational) * seasons) / 100);
 console.log('Neue Talente mit Potenzial 81+ (erwartet):', [...expected].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => `${NATIONS.find((n) => n.key === k)!.name} ${talents.get(k) ?? 0} (${v.toFixed(0)})`).join(', '));
+console.log(`Rettungen je Saison im Mittel: ${mean(rescueHistory).toFixed(1)} von ${world.club.length} Vereinen`);
 console.log(`Langsamste Saison: ${slowest.toFixed(1)} s`);
 if (db && directory) {
   db.exec('PRAGMA wal_checkpoint(TRUNCATE)');

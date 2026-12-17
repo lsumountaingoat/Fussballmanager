@@ -8,6 +8,9 @@ import { Dashboard } from '../pages/Dashboard.tsx';
 import { Inbox } from '../pages/Inbox.tsx';
 import { Matchday } from '../pages/Matchday.tsx';
 import { PlayerPage } from '../pages/PlayerPage.tsx';
+import { FinancePage } from '../pages/FinancePage.tsx';
+import { ScoutingPage } from '../pages/ScoutingPage.tsx';
+import { TransfersPage } from '../pages/TransfersPage.tsx';
 import { SquadPage } from '../pages/SquadPage.tsx';
 import { TacticsPage } from '../pages/TacticsPage.tsx';
 import { Crest } from './Crest.tsx';
@@ -15,17 +18,18 @@ import { date } from './format.ts';
 import { NavContext, type Nav, type Route } from './kit.tsx';
 
 const SECTIONS = [
-  ['dashboard', 'Dashboard'], ['inbox', 'Inbox'], ['squad', 'Kader'], ['tactics', 'Taktik'], ['competitions', 'Wettbewerbe'], ['club', 'Verein'],
+  ['dashboard', 'Dashboard'], ['inbox', 'Inbox'], ['squad', 'Kader'], ['tactics', 'Taktik'], ['transfers', 'Transfers'], ['competitions', 'Wettbewerbe'], ['club', 'Verein'],
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
 
-const sectionOf = (route: Route): Section | null => (route.name === 'player' ? 'squad' : route.name === 'calendar' || route.name === 'match' ? null : route.name);
+const sectionOf = (route: Route): Section | null => (route.name === 'player' ? 'squad' : route.name === 'scouting' ? 'transfers' : route.name === 'finance' ? 'club' : route.name === 'calendar' || route.name === 'match' ? null : route.name);
 
 const ICON: Record<Section, string> = {
   dashboard: 'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   inbox: 'M4 5h16v11h-5l-1 3h-4l-1-3H4zM4 12h5l1 2h4l1-2h5',
   squad: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8 0a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM3 19c0-3 3-5 6-5s6 2 6 5zm13-4c3 0 5 1.5 5 4h-4',
   tactics: 'M3 5h18v14H3zM12 5v14M3 12h4M17 12h4M9 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0',
+  transfers: 'M4 8h13l-3-3M20 16H7l3 3M4 12h16',
   competitions: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8',
   club: 'M5 4h14v8c0 4-3 7-7 8-4-1-7-4-7-8z',
 };
@@ -62,6 +66,7 @@ export function Game({ view, onHome, onExport, onError }: { view: CareerView; on
     if (!stop) return;
     if (stop.type === 'match') { setNotice({ text: 'Spieltag. Die Zeit steht still, bis du gespielt hast.' }); setStack([{ name: 'match' }]); scrollTo(0, 0); }
     else if (stop.type === 'injury') setNotice({ text: `${stop.name} fällt aus, rund ${stop.days} Tage.`, action: { label: 'Zum Spieler', route: { name: 'player', id: stop.playerId } } });
+    else if (stop.type === 'offer') setNotice({ text: `Zu ${stop.playerName} wartet ein Angebot auf deine Antwort.`, action: { label: 'Zu den Angeboten', route: { name: 'transfers', tab: 'offers' } } });
     else setNotice({ text: `Eine neue Saison beginnt: ${stop.season}/${String(stop.season + 1).slice(2)}.`, action: { label: 'Zum Dashboard', route: { name: 'dashboard' } } });
   }, []);
 
@@ -89,7 +94,7 @@ export function Game({ view, onHome, onExport, onError }: { view: CareerView; on
             <div className="mb-4 flex items-center gap-3 p-2"><Crest seed={view.club.crestSeed} primary={view.club.primaryColor} secondary={view.club.secondaryColor} label={view.club.shortName} size={44} /><div className="min-w-0"><p className="truncate font-extrabold leading-tight">{view.club.name}</p><p className="truncate text-sm text-muted">{view.manager.name}</p></div></div>
             <nav className="flex-1 space-y-1">
               {SECTIONS.map(([key, label]) => (
-                <button key={key} disabled={onMatch && false} onClick={() => go(key === 'competitions' ? { name: 'competitions' } : key === 'club' ? { name: 'club' } : { name: key })} aria-current={sectionOf(route) === key ? 'page' : undefined}
+                <button key={key} disabled={onMatch && false} onClick={() => go(key === 'competitions' ? { name: 'competitions' } : key === 'club' ? { name: 'club' } : key === 'transfers' ? { name: 'transfers' } : { name: key })} aria-current={sectionOf(route) === key ? 'page' : undefined}
                   className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left font-bold ${sectionOf(route) === key ? 'bg-raised text-ink' : 'text-muted hover:bg-raised'}`}>
                   <Icon section={key} /><span className="flex-1">{label}</span>{key === 'inbox' && head.unread > 0 && <span className="num rounded-full bg-primary px-2 text-xs font-extrabold text-[#07170e]" aria-label={`${head.unread} ungelesen`}>{head.unread}</span>}
                 </button>
@@ -120,7 +125,7 @@ export function Game({ view, onHome, onExport, onError }: { view: CareerView; on
               <button className="btn min-h-10 border border-current/50" onClick={() => setNotice(null)}>Schliessen</button>
             </div>
           )}
-          <main className="mx-auto max-w-5xl px-3 pt-5 md:px-5" key={route.name === 'player' ? `p${route.id}` : route.name === 'club' ? `c${route.id ?? 'own'}` : route.name}>
+          <main className="mx-auto max-w-5xl px-3 pt-5 md:px-5" key={route.name === 'player' ? `p${route.id}` : route.name === 'transfers' ? `t${route.tab ?? ''}` : route.name === 'club' ? `c${route.id ?? 'own'}` : route.name}>
             {route.name === 'dashboard' && <Dashboard />}
             {route.name === 'inbox' && <Inbox />}
             {route.name === 'squad' && <SquadPage />}
@@ -128,15 +133,18 @@ export function Game({ view, onHome, onExport, onError }: { view: CareerView; on
             {route.name === 'tactics' && <TacticsPage />}
             {route.name === 'competitions' && <Competitions initial={route.key} />}
             {route.name === 'club' && <ClubPage id={route.id} />}
+            {route.name === 'transfers' && <TransfersPage tab={route.tab} />}
+            {route.name === 'scouting' && <ScoutingPage />}
+            {route.name === 'finance' && <FinancePage />}
             {route.name === 'calendar' && <CalendarPage />}
             {route.name === 'match' && <Matchday />}
           </main>
         </div>
       </div>
-      <nav aria-label="Hauptmenü" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-6 border-t border-line bg-surface md:hidden">
+      <nav aria-label="Hauptmenü" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-7 border-t border-line bg-surface md:hidden">
         {SECTIONS.map(([key, label]) => (
           <button key={key} onClick={() => go({ name: key })} aria-current={sectionOf(route) === key ? 'page' : undefined} className={`relative flex min-h-[60px] flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${sectionOf(route) === key ? 'text-primary' : 'text-muted'}`}>
-            <Icon section={key} />{label === 'Wettbewerbe' ? 'Liga' : label}{key === 'inbox' && head.unread > 0 && <span className="num absolute right-3 top-1.5 rounded-full bg-primary px-1.5 text-[10px] font-extrabold text-[#07170e]" aria-label={`${head.unread} ungelesen`}>{head.unread}</span>}
+            <Icon section={key} />{label === 'Wettbewerbe' ? 'Liga' : label === 'Transfers' ? 'Markt' : label === 'Dashboard' ? 'Start' : label}{key === 'inbox' && head.unread > 0 && <span className="num absolute right-3 top-1.5 rounded-full bg-primary px-1.5 text-[10px] font-extrabold text-[#07170e]" aria-label={`${head.unread} ungelesen`}>{head.unread}</span>}
           </button>
         ))}
       </nav>

@@ -5,7 +5,11 @@ import type { LoadedSave } from '../save.ts';
 import { simulatorFor } from '../save.ts';
 import type { Formation } from '@fm/config';
 import { selectLineup } from '@fm/engine';
+import type { ContractTerms } from '@fm/engine';
 import { buildMatchTeam, matchPlayer } from '../simulation/match-day.ts';
+import { assignScout, cancelAssignment, setShortlist, type ScoutingCriteria } from '../simulation/scouting.ts';
+import { acceptCounterTerms, answerClub, answerIncoming, makeOffer, submitTerms, withdrawOffer } from '../simulation/transfers.ts';
+import { checkTerms, financeView, marketSearch, offerViews, scoutingView, transferInfo, type FinanceView, type MarketFilter, type MarketRow, type OfferView, type ScoutingView, type TermsCheck, type TransferInfo } from './market.ts';
 import type { Simulator } from '../simulation/simulator.ts';
 import { changeTactic, PlayError, setCaptain, setLineup, useAutomaticLineup, type TacticChange } from './commands.ts';
 import { averageMorale, leaguePosition, lineupView, LiveGame, nextUserMatch, playerName, previewMatch, reportOf, userMatchToday, type LiveView, type MatchPreview, type ReportView } from './matchday.ts';
@@ -18,7 +22,8 @@ import {
 export type Stop =
   | { readonly type: 'match'; readonly matchId: number }
   | { readonly type: 'injury'; readonly playerId: number; readonly name: string; readonly days: number }
-  | { readonly type: 'season'; readonly season: number };
+  | { readonly type: 'season'; readonly season: number }
+  | { readonly type: 'offer'; readonly offerId: number; readonly playerName: string; readonly needs: string };
 
 export interface AdvanceResult {
   readonly date: string;
@@ -38,6 +43,8 @@ export class GameSession {
   readonly #managerId: number;
   #live: LiveGame | null = null;
   #coach = true;
+  /** Angebote, bei denen der Mensch schon darauf hingewiesen wurde, dass er am Zug ist. */
+  readonly #notified = new Set<string>();
   #before: { table: ReturnType<typeof leaguePosition>; morale: number } | null = null;
 
   constructor(save: LoadedSave, db: SqlDriver) {
@@ -66,6 +73,13 @@ export class GameSession {
   calendar() { return calendarView(this.sim); }
   competitions(key: string | null): CompetitionScreen { return competitionScreen(this.sim, key); }
   inbox(): MessageView[] { return inboxMessages(this.sim); }
+
+  market(filter: MarketFilter): { readonly rows: readonly MarketRow[]; readonly total: number } { return marketSearch(this.sim, this.#managerId, filter); }
+  transferInfo(playerId: number): TransferInfo | null { return transferInfo(this.sim, playerId); }
+  offers(): OfferView[] { return offerViews(this.sim); }
+  checkTerms(offerId: number, terms: ContractTerms): TermsCheck { return checkTerms(this.sim, offerId, terms); }
+  finance(): FinanceView { return financeView(this.sim); }
+  scouting(): ScoutingView { return scoutingView(this.sim, this.#managerId); }
 
   tactics(): TacticsScreen {
     return tacticsScreen(this.sim, lineupView(this.sim, null, this.#automaticTeam()));
@@ -115,6 +129,24 @@ export class GameSession {
     return this.tactics();
   }
 
+  // Transfers: jede Änderung wird gespeichert, damit nichts verloren geht, wenn die Seite schliesst.
+  makeOffer(playerId: number, fee: number, kind: 'permanent' | 'free' | 'pre_contract'): OfferView[] {
+    this.#requireNoLiveMatch();
+    makeOffer(this.sim, this.sim.userClubId, playerId, fee, kind);
+    return this.#saved(this.offers());
+  }
+  answerClub(offerId: number, fee: number): OfferView[] { answerClub(this.sim, offerId, fee); return this.#saved(this.offers()); }
+  submitTerms(offerId: number, terms: ContractTerms): OfferView[] { submitTerms(this.sim, offerId, terms); return this.#saved(this.offers()); }
+  acceptCounter(offerId: number): OfferView[] { acceptCounterTerms(this.sim, offerId); return this.#saved(this.offers()); }
+  withdrawOffer(offerId: number): OfferView[] { withdrawOffer(this.sim, offerId); return this.#saved(this.offers()); }
+  answerIncoming(offerId: number, answer: 'accept' | 'reject' | { counter: number }): OfferView[] { answerIncoming(this.sim, offerId, answer); return this.#saved(this.offers()); }
+
+  assignScout(input: { staffId: number; weeks: number; playerId?: number; criteria?: ScoutingCriteria }): ScoutingView { assignScout(this.sim, input); return this.#saved(this.scouting()); }
+  cancelScout(assignmentId: number): ScoutingView { cancelAssignment(this.sim, assignmentId); return this.#saved(this.scouting()); }
+  shortlist(playerId: number, priority: number | null, note = ''): ScoutingView { setShortlist(this.sim, this.#managerId, playerId, priority, note); return this.#saved(this.scouting()); }
+
+  #saved<T>(view: T): T { this.#persist(); return view; }
+
   markRead(ids: readonly number[] | 'all'): MessageView[] {
     for (const m of this.sim.store.world.inbox_message) {
       if (m.readOn !== null || (ids !== 'all' && !ids.includes(m.messageId))) continue;
@@ -161,6 +193,13 @@ export class GameSession {
       const days = Math.round((Date.parse(injury.returnDate) - Date.parse(injury.startDate)) / 86_400_000);
       postMessage(sim, { category: 'players', sender: 'Medizinische Abteilung', subject: `${name} verletzt`, body: `${name} hat sich verletzt (${injury.type}) und fällt rund ${days} Tage aus.`, importance: key.has(c.playerId) ? 2 : 1, playerId: c.playerId });
       if (key.has(c.playerId)) stop ??= { type: 'injury', playerId: c.playerId, name, days };
+    }
+    for (const offer of offerViews(sim)) {
+      if (offer.needs === null) continue;
+      const key = `${offer.offerId}:${offer.stage}:${offer.status}:${offer.rounds}`;
+      if (this.#notified.has(key)) continue;
+      this.#notified.add(key);
+      stop ??= { type: 'offer', offerId: offer.offerId, playerName: offer.player.name, needs: offer.needs };
     }
     if (seasonEnded) {
       const pos = leaguePosition(sim, sim.userClubId);

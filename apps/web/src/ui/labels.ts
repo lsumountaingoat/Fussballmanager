@@ -67,3 +67,13 @@ export const EVENT_TEXT: Record<string, string> = {
 };
 export const POSITION_GROUPS: readonly (readonly [string, readonly string[]])[] = [['Torhüter', ['TW']], ['Abwehr', ['IV', 'LV', 'RV', 'LAV', 'RAV']], ['Mittelfeld', ['ZDM', 'ZM', 'ZOM', 'LM', 'RM']], ['Sturm', ['LF', 'RF', 'ST']]];
 export const GAMES = (n: number): string => `${n} ${n === 1 ? 'Spiel' : 'Spiele'}`;
+
+export const TAG_LABEL: Record<string, string> = { talent: 'Talent', interesting: 'Interessant', great: 'Grosses Talent', super: 'Supertalent', exceptional: 'Aussergewöhnlich', generational: 'Generationstalent' };
+export const AVAILABILITY: Record<string, string> = { free: 'vereinslos', preContract: 'Vorvertrag möglich', contract: 'unter Vertrag', abroad: 'Ausland' };
+export const OFFER_TYPE: Record<string, string> = { permanent: 'Kauf', free: 'ablösefrei', pre_contract: 'Vorvertrag', loan: 'Leihe' };
+export const OFFER_STATUS: Record<string, string> = { pending: 'wartet auf Antwort', negotiation: 'in Verhandlung', accepted: 'Verein einverstanden', rejected: 'abgelehnt', completed: 'abgeschlossen', cancelled: 'beendet' };
+export const OFFER_NEEDS: Record<string, string> = { club: 'Der Verein hat ein Gegenangebot gemacht.', terms: 'Jetzt geht es um den Vertrag.', confirm: 'Der Spieler fordert mehr Lohn.', incoming: 'Ein Verein will einen deiner Spieler.' };
+export const FINANCE_TYPE: Record<string, string> = {
+  tv: 'Fernsehgelder', sponsoring: 'Sponsoring', merchandising: 'Fanartikel', prizeMoney: 'Preisgelder', tickets: 'Eintritte', transfers: 'Transfers', investor: 'Investor',
+  playerWages: 'Spielerlöhne', staffWages: 'Löhne Stab', bonuses: 'Prämien', stadium: 'Stadion', scouting: 'Scouting', training: 'Training', youthAcademy: 'Jugendakademie', facilities: 'Anlagen', trainingCamp: 'Trainingslager', owner: 'Ausschüttung Eigner', debt: 'Schuldendienst',
+};

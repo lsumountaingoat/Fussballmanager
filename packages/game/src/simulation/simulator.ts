@@ -5,6 +5,8 @@ import { advanceCompetitions, prepareCompetitions } from './competitions.ts';
 import { addDays, SimulationContext } from './context.ts';
 import { lateSignings, monthlyDevelopment, recoverPlayers, trainingInjuries } from './daily.ts';
 import { dailyFinance, matchDayFinance } from './finance.ts';
+import { processScouting } from './scouting.ts';
+import { aiMarket, processOffers } from './transfers.ts';
 import { playMatches } from './match-day.ts';
 import { closeSeason, openSeason } from './season.ts';
 import { WorldStore } from './store.ts';
@@ -44,6 +46,9 @@ export class Simulator {
     const matches = playMatches(sim);
     if (matches.length > 0) advanceCompetitions(sim, matches);
     matchDayFinance(sim, matches);
+    processOffers(sim);
+    aiMarket(sim);
+    processScouting(sim);
     dailyFinance(sim);
     monthlyDevelopment(sim);
     lateSignings(sim);

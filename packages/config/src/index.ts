@@ -8,7 +8,9 @@ import { economyConfig, transferConfig } from './market.ts';
 import { chemistryConfig, matchConfig } from './match.ts';
 import { nationConfig } from './nations.ts';
 import { playerConfig } from './player.ts';
+import { scoutingConfig } from './scouting.ts';
 import { squadPlanningConfig } from './squad-planning.ts';
+import { aiMarketConfig, negotiationConfig } from './transfers.ts';
 import { worldConfig } from './world.ts';
 
 export const gameBalanceConfig = {
@@ -32,6 +34,9 @@ export const gameBalanceConfig = {
   calendar: calendarConfig,
   economy: economyConfig,
   finance: financeConfig,
+  negotiation: negotiationConfig,
+  aiMarket: aiMarketConfig,
+  scouting: scoutingConfig,
 } as const;
 
 export type GameBalanceConfig = typeof gameBalanceConfig;
@@ -45,5 +50,7 @@ export * from './market.ts';
 export * from './match.ts';
 export * from './nations.ts';
 export * from './player.ts';
+export * from './scouting.ts';
 export * from './squad-planning.ts';
+export * from './transfers.ts';
 export * from './world.ts';

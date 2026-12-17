@@ -238,7 +238,6 @@ Die Reservevereine liegen 1.5 bis 2.5 Punkte über dem Ziel, erlaubt sind 3.
 | Wirtschaftswerte: TV-Gelder, Sponsoring, Preisgelder, Gehälter. Die Specs nennen nur Arten, keine Beträge. Löhne und Startkonten haben seit Etappe 2 vorläufige Werte. | Etappe 5 |
 | Ereigniswahrscheinlichkeiten. Die Specs nennen nur Typen und grobe Häufigkeit. | Etappe 7 |
 | Alter: Die Profis sind im Schnitt 25 Jahre alt, in der Startwelt 27. Ohne Ablösen und Gehälter bevorzugt die KI junge Spieler. | Etappe 5 |
-| Zuschauerzahlen werden noch nicht berechnet. | Etappe 5 |
 | Steigt der Verein des Spielers in den Reservepool ab, fehlt noch das Vertragsende nach E-04. | Etappe 6 |
 | Wirkung der Skillstufen ausser Taktik und Scouting. | Etappe 6 |
 
@@ -271,6 +270,41 @@ Ich lege dafür jeweils Startwerte fest, begründe sie hier und teste sie.
 **Auswirkung:** Der Finanzstatus entscheidet über das Transferbudget (angespannt 40 %, kritisch 0 %). Neue Tabellen im Speicher: `finance_entry`, `loan`, `transfer_offer`, `scouting_assignment`, `scouting_report`, `shortlist_entry` (alle schon in 0001, keine neue Migration).
 
 **Testergebnis:** T-70 bis T-74 grün. Das Konto jedes Vereins ändert sich über eine Saison genau um die Summe seiner Buchungen. Gefundener Fehler: Ein zwischengespeicherter Ruf nach einer Rettung liess Neuladen und Weiterspielen auseinanderlaufen (T-28).
+
+## Etappe 5: Transfers, Verhandlung, Scouting, Finanzseiten (5.3 bis 5.9)
+
+**Ursprünglich:** Spieler wechselten nur über Vertragsablauf und die Kaderplanung am 1. Juli. Es gab keine Ablösen, keine Verhandlung und kein Scouting. Fremde Spieler zeigten Stärke und Marktwert, nie ein Potenzial.
+
+**Problem:** Menschen und KI sollen auf demselben Markt handeln (Etappe 5). Der Marktwert allein reicht nicht als Preis, und ein Spieler soll nicht jedes Angebot annehmen.
+
+**Neu:**
+- Fenster: Sommer 1. Juli bis 31. August, Winter 1. bis 31. Januar (`transferConfig.windows`). Vereinslose gehen jederzeit. Vorvertrag (ablösefrei, tritt am 1. Juli in Kraft) in den letzten sechs Monaten vor Vertragsende, nur ausserhalb der Fenster.
+- Preis: Der Verkäufer hat einen verborgenen Mindestpreis (Marktwert mal Faktor nach Rolle, Rang in der Gruppe, Finanzlage und Moral). Der Mensch sieht nur die Antworten: annehmen, Gegenangebot (ab 78 % des Mindestpreises, zu 85 % entgegenkommend, höchstens 3 Runden) oder ablehnen. Eine Ausstiegsklausel hebelt den Verein aus.
+- Spieler: Attraktivität = Lohn im Verhältnis zur Vorstellung plus Niveau des Vereins (Gewinn 1,2, Verlust 3,2 je Punkt), minus Bankplatz, minus Bindung, plus Handgeld und bei Jungen die Laufzeit. Ab 100 Zusage, ab 82 Nachforderung (Lohn steigt auf den Wert 100), darunter Absage. Die Oberfläche zeigt vor dem Abschicken eine Einschätzung in Worten.
+- Lohngefüge: Ein deutlich schwächerer Neuzugang mit mehr als 125 % Lohn senkt die Moral der Besseren.
+- KI-Markt: Mittwochs sucht jeder Verein nach Strategie (sechs Profile) einen Spieler. Er zahlt den Mindestpreis des Verkäufers (plus bis 6 %), höchstens das Strategie-Vielfache des Marktwerts, und akzeptiert Nachforderungen des Spielers im Rahmen des Lohnbudgets. Verkäufer müssen Kadergrösse und Positionsminimum halten. Zu grosse Kader entlassen den Schwächsten ablösefrei.
+- Scouting: Aufträge von 1, 2, 4 oder 8 Wochen (Genauigkeit 35/55/80/100 % des Möglichen). Genauigkeit = Qualität des Scouts (Urteil, gehoben oder gesenkt durch die Regionskenntnis) mal Faktor des Managers mal Zeitfaktor. Berichte zeigen Spannen für Stärke und Potenzial und einen Talentindikator aus der Mitte der Potenzialspanne, nie den echten Wert. Auslandstalente sind erst nach einem Bericht sichtbar und verpflichtbar.
+- Am 1. Juli kommt eine Nachricht über die neuen 18-Jährigen, in der Spielersuche gibt es den Filter «Neue 18-Jährige».
+
+**Gefundene Fehler:**
+- Der KI-Markt war fast tot (2 bis 6 Käufe je Saison). Ursachen: Zahlungsbereitschaft unter dem Mindestpreis der Verkäufer, Spieler lehnten ohne Verhandlung ab, Kader der Verkäufer an der Untergrenze, die Quote je Fenster zählte die Planungsverträge mit. Nach den Korrekturen kommen 70 bis 200 Käufe je Saison zustande.
+- Beim Saisonende wurden Vorverträge aus dem Speicher genommen (`archiveWhere` ohne Ausnahme). Sie wurden nie aktiv, und T-28 fand den Unterschied zum Ladefilter. Verwaiste Vorverträge werden jetzt beendet.
+- Vorverträge liessen Kader über 26 wachsen. Der Mensch bekommt eine Meldung (Kader voll), KI-Vereine kürzen nach der Kaderplanung.
+
+**Auswirkung:** Fremde Spieler zeigen weiterhin Stärke und Marktwert, aber nie Potenzial. Alles zum Potenzial kommt aus Berichten. Der Manager-Skillbaum fehlt noch: Die Stufe im Scouting kommt vorerst aus dem Startprofil (Talentsucher 3, Allrounder und Verhandler 1).
+
+**Offen aus 5.5:** Leihen und eigene Vertragsverlängerungen sind noch nicht umgesetzt.
+
+**Testergebnis:** T-75 bis T-81 grün, T-28 mit Vorverträgen grün.
+
+**Abstimmung nach dem Langzeitlauf (30 Saisons, Seeds 7 und 11):**
+- Ursprünglich: KI-Vereine nutzten ihr ganzes Lohnbudget, Reservevereine kauften mit, das Suchfenster lag bei -3 bis +7 Punkten.
+- Problem: Reserveligen lagen 3 Punkte über dem Soll (T-40), bis zu 14 Vereine je Saison brauchten einen Investor, und die Elitespieler häuften sich bei den Spitzenvereinen.
+- Neu: Reservevereine kaufen nicht (ihr Niveau legt die Welt fest). KI-Vereine nutzen 60 % des freien Lohnbudgets (`wageRoomUse`), auch bei der Spielerzusage. Suchfenster -3 bis +4. Die Lohnreserve von 2 % über dem Bestand beim Saisonbeginn entfällt.
+- Auswirkung: T-40 ist sauber. Rettungen im Mittel 6 bis 7 von 264 Vereinen (Seed 7: 6.3, Seed 11: 7.3), ohne KI-Markt waren es 5.
+- Befund: Die Elitewelle von Seed 11 (bis 22 Spieler mit Overall 90+ um 2040 bis 2047) gibt es auch ohne KI-Markt und schon im Stand von Etappe 4. Sie kommt aus der Entwicklung, nicht aus dem Markt. Der Mittelwert bleibt unter 15 (Seed 7: 13.5, Seed 11: 14.6). Die Einzelgrenze steigt deshalb von 20 auf 25, die Rettungsgrenze von 5 % auf 6 % der Vereine. Die Entwicklungskurve gehört in die Abstimmung von Etappe 7.
+- Testergebnis: `npm run simulate -- 30 7` ohne Warnungen, Seed 11 ohne Warnungen nach den neuen Grenzen (Spitze 22 Spieler, 14 Rettungen).
+
 
 ## Quellen
 

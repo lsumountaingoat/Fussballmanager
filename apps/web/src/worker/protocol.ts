@@ -1,5 +1,5 @@
 import type {
-  AdvanceResult, CareerOptions, CareerView, ClubScreen, CompetitionScreen, DashboardView, LiveView, MatchPreview, MessageView, PlayerProfile, ReportView, SquadRow, TacticChange, TacticsScreen, calendarView,
+  AdvanceResult, CareerOptions, CareerView, ClubScreen, CompetitionScreen, ContractTerms, DashboardView, FinanceView, LiveView, MarketFilter, MarketRow, MatchPreview, MessageView, OfferView, PlayerProfile, ReportView, ScoutingCriteria, ScoutingView, SquadRow, TacticChange, TacticsScreen, TermsCheck, TransferInfo, calendarView,
 } from '@fm/game';
 
 /**
@@ -58,6 +58,23 @@ export interface GameApi {
   inbox(): MessageView[];
   tactics(): TacticsScreen;
   preview(): MatchPreview | null;
+
+  // Transfers, Scouting und Finanzen
+  market(filter: MarketFilter): { readonly rows: readonly MarketRow[]; readonly total: number };
+  transferInfo(playerId: number): TransferInfo | null;
+  offers(): OfferView[];
+  checkTerms(offerId: number, terms: ContractTerms): TermsCheck;
+  finance(): FinanceView;
+  scouting(): ScoutingView;
+  makeOffer(playerId: number, fee: number, kind: 'permanent' | 'free' | 'pre_contract'): OfferView[];
+  answerClub(offerId: number, fee: number): OfferView[];
+  submitTerms(offerId: number, terms: ContractTerms): OfferView[];
+  acceptCounter(offerId: number): OfferView[];
+  withdrawOffer(offerId: number): OfferView[];
+  answerIncoming(offerId: number, answer: 'accept' | 'reject' | { counter: number }): OfferView[];
+  assignScout(input: { staffId: number; weeks: number; playerId?: number; criteria?: ScoutingCriteria }): ScoutingView;
+  cancelScout(assignmentId: number): ScoutingView;
+  shortlist(playerId: number, priority: number | null, note?: string): ScoutingView;
 
   // Befehle
   setTactic(change: TacticChange): TacticsScreen;

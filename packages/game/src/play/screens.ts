@@ -6,6 +6,7 @@ import { standingOf } from '../simulation/competitions.ts';
 import { postMessage } from '../simulation/messages.ts';
 import type { SimulationContext } from '../simulation/context.ts';
 import { savedSlots } from './commands.ts';
+import { shownValue } from './market.ts';
 import {
   availability, clubTag, leaguePosition, lineupPlayer, lineupView, lineupWarnings, nextUserMatch, playerName, recentForm, tacticView,
   type ClubTag, type FormEntry, type LineupView, type TacticView,
@@ -220,7 +221,7 @@ export function playerProfile(sim: SimulationContext, playerId: number): PlayerP
   const matches = new Map(sim.store.world.match.map((m) => [m.matchId, m]));
   return {
     playerId, name: playerName(sim, playerId), age: ageOn(p.dateOfBirth, sim.date), birthDate: p.dateOfBirth, nation: nation.name, nationCode: nation.code, foot: p.preferredFoot, height: p.heightCm,
-    position: p.primaryPosition, secondary: sim.store.secondary.get(playerId) ?? [], overall: s.overall, marketValue: s.marketValue,
+    position: p.primaryPosition, secondary: sim.store.secondary.get(playerId) ?? [], overall: s.overall, marketValue: shownValue(sim, playerId),
     club: contract ? clubTag(sim, contract.clubId) : p.youthClubId !== null ? clubTag(sim, p.youthClubId) : null, own, status: a.status, note: a.note,
     condition: { fitness: Math.round(s.fitness), morale: Math.round(s.morale), form: Math.round(s.form) },
     traits: [...sim.store.world.player_trait.filter((t) => t.playerId === playerId)].sort((x, y) => y.strength - x.strength || (x.trait < y.trait ? -1 : 1)).map((t) => t.trait),

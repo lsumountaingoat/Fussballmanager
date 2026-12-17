@@ -93,3 +93,8 @@ Regeln über mehrere Tabellen prüft die Engine nach jedem simulierten Tag im Te
 | Jugendliche und Auslandstalente ohne Profieinsatz, die aufhören | werden gelöscht |
 
 Gemessen mit einer echten Simulation über 30 Saisons: 77 MB. Buchungen und Nachrichten kommen in den Etappen 5 und 7 dazu, die Grenze von 120 MB bleibt deshalb unter Beobachtung. `npm run measure:save` rechnet mit Fülldaten inklusive dieser Teile.
+
+
+## Im Speicher seit Etappe 5
+
+`finance_entry` (Mensch alle, KI zwei Saisonen), `transfer_offer` (offene und die der laufenden Saison), `scouting_assignment`, `scouting_report`, `shortlist_entry` (alle ganz), `loan` (noch leer). Ladefilter stehen in `save.ts` (`WINDOW`). Verträge mit Status `pre_contract` bleiben im Speicher, bis sie am 1. Juli in Kraft treten oder verfallen. Neue Migrationen waren nicht nötig.

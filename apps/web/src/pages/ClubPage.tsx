@@ -15,6 +15,7 @@ export function ClubPage({ id }: { id?: number | undefined }) {
 }
 
 function OwnClub() {
+  const nav = useNav();
   const [tab, setTab] = useState<'overview' | 'market' | 'history'>('overview');
   const { data, error } = useView(() => game.overview());
   if (!data) return <Loading error={error} />;
@@ -26,6 +27,7 @@ function OwnClub() {
         <Crest seed={club.crestSeed} primary={club.primaryColor} secondary={club.secondaryColor} label={club.shortName} size={72} title={`Wappen von ${club.name}`} />
         <div className="min-w-0"><h1 className="text-[26px] font-extrabold leading-tight">{club.name}</h1><p>{club.league}, {club.region}</p></div>
       </div>
+      <div className="mb-4 flex flex-wrap gap-2"><button className="btn btn-quiet" onClick={() => nav.go({ name: 'finance' })}>Finanzen</button><button className="btn btn-quiet" onClick={() => nav.go({ name: 'scouting' })}>Scouting</button></div>
       <Tabs label="Verein" tabs={[['overview', 'Überblick'], ['market', 'Neue 18-Jährige'], ['history', 'Geschichte']] as const} value={tab} onChange={setTab} />
       {tab === 'overview' && <Overview view={data} />}
       {tab === 'market' && <Market view={data} />}

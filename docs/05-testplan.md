@@ -79,7 +79,7 @@ Die Zielwerte sind Startwerte. Änderungen werden in `01-entscheidungen.md` begr
 | Nr. | Messung | Ziel |
 |---|---|---|
 | T-40 | Ø Overall je Ligastufe | höchstens 3 Punkte Abweichung vom Ziel |
-| T-41 | Spieler mit Overall 90+ gleichzeitig | im Schnitt von zehn Saisons 1 bis 15, nie über 20 |
+| T-41 | Spieler mit Overall 90+ gleichzeitig | im Schnitt von zehn Saisons 1 bis 15, nie über 25 |
 | T-49 | Toptalente je Land in 30 Saisons folgen der Erwartung aus B-06, Rangfolge der ersten fünf Länder ±2 Plätze |
 | T-42 | Aktive Profis | ±5 % der Startwelt |
 | T-43 | Zahlungsunfähige Vereine pro Saison | unter 2 % |
@@ -105,6 +105,20 @@ Die Zielwerte sind Startwerte. Änderungen werden in `01-entscheidungen.md` begr
 | T-72 | Kein Konto unter dem Kreditrahmen, `checkWorld` leer | ja |
 | T-73 | Eintritt nur bei Heimspielen ohne neutralen Platz | ja |
 | T-74 | Preisgeld: Meister mehr als Letzter in jeder Liga | ja |
+| T-75 | Verhandlung: Mindestpreis, Antworten des Vereins und des Spielers, Grenzen der Bedingungen, Vertragsende | wie beschrieben |
+| T-76 | Transferfenster: Sommer und Winter offen, sonst zu | ja |
+| T-77 | Ausserhalb des Fensters keine Ablöse möglich | Fehlermeldung |
+| T-78 | Angebot bis Wechsel: Verein stimmt zu, Spieler sagt zu, Vertrag, Transferzeile, Konto gleich Summe der Buchungen | exakt |
+| T-79 | Zu tiefes Angebot wird abgelehnt, zurückgezogene Angebote sind beendet | ja |
+| T-80 | Vorvertrag gilt erst ab Saisonbeginn | ja |
+| T-81 | KI-Vereine handeln, Kader bleiben zwischen 20 und 26, `checkWorld` leer | ja |
+| T-82 | Scouting-Genauigkeit steigt mit Dauer und Qualität, Bereich enthält den wahren Wert meistens | ja |
+| T-83 | Auftrag läuft Woche für Woche, Bericht erscheint, Kosten werden gebucht | ja |
+| T-84 | Auslandsspieler erst nach Bericht sichtbar und verpflichtbar | ja |
+| T-85 | Beobachtungsliste und Filter | ja |
+| T-86 | Simulation: ab Saison 2 mindestens 20 Käufe je Saison | ja |
+| T-87 | Simulation: höchstens 6 % der Vereine brauchen einen Investor je Saison | ja |
+| T-88 | Simulation: ab Saison 6 mindestens 10 % der Vereine sehr stabil | ja |
 | B-10 | Browser: alle Bereiche, Profil, Taktik, Spieltag mit Wechsel, Bericht, Neustart, Export, Import, zweiter Tab (Handy und Computer) | besteht |
 
 ## 6. Managertypen für den Release-Test

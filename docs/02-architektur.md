@@ -79,6 +79,12 @@ Engines sind reine Funktionen: Sie bekommen Werte, rechnen und geben Ergebnisse 
 | `daily.ts` | Erholung, Training, Entwicklung, späte Verpflichtungen |
 | `squads.ts` | Verträge, Rollen, Kapitän |
 | `season.ts` | Saisonabschluss und neue Saison |
+| `finance.ts` | Buchungen, Status, Rettung, Saisonbeginn des Geldes |
+| `transfers.ts` | Fenster, Angebote, Antworten, Vollzug, KI-Markt, Vorverträge |
+| `scouting.ts` | Aufträge, Berichte mit Spannen, Beobachtungsliste |
+| `messages.ts` | Nachrichten an den Menschen |
+
+Die Engines dazu (`packages/engine/src/market`, `finance`): `negotiation.ts` (Mindestpreis, Antworten, Bedingungen), `ai-market.ts` (Wahl des Ziels nach Strategie), `scouting.ts` (Genauigkeit, Spannen, Talentindikator). Die Ansichten für Markt, Angebote, Finanzen und Scouting stehen in `packages/game/src/play/market.ts`.
 
 Geplant war, dass Engines Änderungslisten zurückgeben und der Simulator den Besitz jeder Änderung prüft. Das wäre bei rund 4900 Spielen pro Saison langsamer und unübersichtlicher. Der Besitz der Werte aus der Tabelle oben gilt weiter, wird aber nicht automatisch geprüft.
 

@@ -205,7 +205,7 @@ export function openSeasonFinance(sim: SimulationContext): void {
     finance.status = financeStatus(finance.balance, finance.debt, outflow);
     const strategy = store.world.club_ai_profile.find((p) => p.clubId === clubId)!.strategy as keyof typeof cfg.wageShare;
     const next = budgets(strategy, finance.status as FinanceStatus, revenue, finance.balance, finance.debt, outflow);
-    finance.wageBudget = Math.max(next.wageBudget, finance.status === 'critical' ? 0 : roundMoney(wagesPerWeek(sim, clubId) * 1.02));
+    finance.wageBudget = Math.max(next.wageBudget, finance.status === 'critical' ? 0 : roundMoney(wagesPerWeek(sim, clubId)));
     finance.transferBudget = next.transferBudget;
     store.touch('club_finance', finance);
   }

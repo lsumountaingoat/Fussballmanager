@@ -37,7 +37,7 @@ async function startCareer(page: Page, first: string, league: string): Promise<s
   await page.locator('#last-name').fill('Testerin');
   await page.getByText(league, { exact: true }).click();
   await page.getByRole('button', { name: 'Karriere starten' }).click();
-  await page.locator('aside, nav[aria-label="Hauptmenü"]').getByRole('button', { name: /^Dashboard/ }).waitFor({ timeout: 60_000 });
+  await page.locator('aside, nav[aria-label="Hauptmenü"]').getByRole('button', { name: /^(Dashboard|Start)/ }).waitFor({ timeout: 60_000 });
   await page.locator('main h1').waitFor();
   await idle(page);
   return (await page.locator('main h1').textContent())!;
@@ -50,7 +50,7 @@ async function mainMenu(page: Page): Promise<void> {
   if (!(await home.isVisible()) && (await more.isVisible())) await more.click();
   await home.click();
 }
-const section = async (page: Page, name: string): Promise<void> => { await page.locator('aside, nav[aria-label="Hauptmenü"]').getByRole('button', { name: new RegExp(`^${name}`) }).click(); await idle(page); };
+const section = async (page: Page, name: string): Promise<void> => { await page.locator('aside, nav[aria-label="Hauptmenü"]').getByRole('button', { name: new RegExp(name === 'Dashboard' ? '^(Dashboard|Start)' : `^${name}`) }).click(); await idle(page); };
 const settled = async (page: Page): Promise<void> => { await page.waitForFunction(`![...document.querySelectorAll('button')].some((b) => b.textContent === 'Pause' && b.closest('header'))`, undefined, { timeout: 120_000 }); };
 
 /** Lässt die Zeit laufen, bis der Spieltag da ist. Verletzungen halten unterwegs an. */
@@ -99,8 +99,33 @@ async function journey(context: BrowserContext, mode: 'persistent' | 'snapshot',
     await section(page, name);
     await noOverflow(page, `${label} ${name}`);
     await shot(page, `${label}-4-${name.toLowerCase()}`);
-    assert.ok((await page.locator('main').innerText()).includes(check), `${label}: ${name} zeigt «${check}» nicht`);
+    await page.locator('main').getByText(check, { exact: false }).first().waitFor({ timeout: 20_000 }).catch(() => assert.fail(`${label}: ${name} zeigt «${check}» nicht`));
   }
+
+  // Transfers: Suche mit Filter «Neue 18-Jährige», Profil mit Transfer-Reiter, Scouting und Finanzen.
+  await section(page, label === 'handy' ? 'Markt' : 'Transfers');
+  await noOverflow(page, `${label} Transfers`);
+  await page.getByLabel('Neue 18-Jährige').check();
+  await page.getByRole('button', { name: 'Suchen' }).click();
+  await page.getByText(/\d+ Spieler/).waitFor();
+  await shot(page, `${label}-4-transfers`);
+  await page.locator('main ul li button').first().click();
+  await page.getByRole('tab', { name: 'Transfer' }).click();
+  await page.getByRole('heading', { name: 'Scoutingbericht' }).waitFor();
+  await noOverflow(page, `${label} Transfer-Reiter`);
+  assert.ok(!/hiddenPotential/.test(await page.locator('main').innerText()), `${label}: Potenzial sichtbar`);
+  await shot(page, `${label}-4-transfer-reiter`);
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await section(page, 'Verein');
+  await page.getByRole('button', { name: 'Scouting', exact: true }).click();
+  await page.getByRole('heading', { name: 'Neuer Suchauftrag' }).waitFor();
+  await noOverflow(page, `${label} Scouting`);
+  await shot(page, `${label}-4-scouting`);
+  await section(page, 'Verein');
+  await page.getByRole('button', { name: 'Finanzen', exact: true }).click();
+  await page.getByRole('heading', { name: 'Letzte Buchungen' }).waitFor();
+  await noOverflow(page, `${label} Finanzen`);
+  await shot(page, `${label}-4-finanzen`);
 
   // Spielerprofil mit allen sechs Bereichen.
   await section(page, 'Kader');

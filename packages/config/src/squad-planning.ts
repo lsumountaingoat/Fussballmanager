@@ -16,6 +16,10 @@ export type SquadGroup = keyof typeof SQUAD_GROUPS;
 export const squadPlanningConfig = {
   /** Wunschkader, Summe 24. */
   targets: { goalkeeper: 3, centreBack: 4, leftBack: 2, rightBack: 2, centralMidfield: 6, leftWing: 2, rightWing: 2, striker: 3 } satisfies Record<SquadGroup, number>,
+  /** Stammspieler je Gruppe in einer Mannschaft mit elf Spielern. */
+  starters: { goalkeeper: 1, centreBack: 2, leftBack: 1, rightBack: 1, centralMidfield: 3, leftWing: 1, rightWing: 1, striker: 2 } satisfies Record<SquadGroup, number>,
+  /** Weniger Spieler als hier darf eine Gruppe nach einem Verkauf nicht haben. */
+  minimumAfterSale: { goalkeeper: 2, centreBack: 3, leftBack: 1, rightBack: 1, centralMidfield: 4, leftWing: 1, rightWing: 1, striker: 2 } satisfies Record<SquadGroup, number>,
   /** Nachverpflichtungen während des Sommers, damit neue 18-Jährige am 1. Juli wirklich frei sind (E-18). */
   lateSigningDates: ['07-20', '08-12', '08-30'],
   lateSigningChance: 0.35,
