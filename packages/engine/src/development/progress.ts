@@ -26,10 +26,18 @@ export interface ProgressInput {
   readonly seasonFactor: number;
   /** Zuschlag auf positive Veränderungen je Attribut (Trainingsplan, Einzeltraining). Negativ bremst. Fehlt ein Attribut, gilt 0. */
   readonly boosts?: Partial<Record<Attribute, number>>;
+  /** Spitzenbremse 0.3 bis 1, nur für Wachstum. Fehlt sie, gilt 1. Siehe `starBrake`. */
+  readonly eliteBrake?: number;
 }
 
 export const trainingQuality = (trainingCentre: number, coachingStaff: number): number =>
   clamp(cfg.trainingFromFacilities.base + (cfg.trainingFromFacilities.perLevel * (trainingCentre + coachingStaff)) / 2, cfg.trainingQuality.min, cfg.trainingQuality.max);
+
+/** Wachstumsfaktor für Spieler ab `starBrake.fromOverall`, abhängig davon, wie viele Spieler heute Overall 90+ haben. */
+export const starBrake = (eliteCount: number): number => {
+  const b = cfg.starBrake;
+  return clamp(1 - b.perExtra * Math.max(0, eliteCount - b.targetElite), b.min, 1);
+};
 
 export const seasonFactor = (rng: Rng): number => clamp(1 + rng.normal() * cfg.seasonNoise, 0.6, 1.5);
 
@@ -49,7 +57,7 @@ export function monthlyProgress(input: ProgressInput): { attributes: Record<Attr
     const foreign = group === 'goalkeeping' && input.position !== 'TW';
     if (foreign) { next[attribute] = value; return; }
     const change = seasonalChange({ age, group, value, limit: input.limits[i]!, training: input.training, playingTimeShare: input.playingTimeShare, morale, professionalism });
-    const boost = change > 0 ? 1 + (input.boosts?.[attribute] ?? 0) : 1;
+    const boost = change > 0 ? (1 + (input.boosts?.[attribute] ?? 0)) * (input.eliteBrake ?? 1) : 1;
     const rate = change >= 0 ? (input.developmentRate * input.seasonFactor) * boost : input.declineRate / input.seasonFactor;
     const result = round(clamp(value + (change * rate) / cfg.stepsPerSeason, 1, 100), 3);
     next[attribute] = result;

@@ -174,8 +174,18 @@ Die Zielwerte sind Startwerte. Änderungen werden in `01-entscheidungen.md` begr
 | T-148 | Ziel-Ereignisse und Ziel-Status bleiben gültig über eine Saison | ja |
 | T-149 | Weltseiten: Länder, 12 Ligen, Vereinsdatenbank mit Filtern, Geschichte, ohne Potenzial | ja |
 | T-150 | Speichern und Laden mit laufendem Ausbau ergibt dieselbe Welt | ja |
-| B-10 | Browser: alle Bereiche, Profil, Taktik, Spieltag mit Wechsel, Bericht, Neustart, Export, Import, zweiter Tab (Handy und Computer) | besteht |
+| T-153 | Cloud: Komprimierung verlustfrei, Dateinamen sauber und zurücklesbar | ja |
+| T-154 | Cloud: Konto anlegen, abmelden, anmelden, falsche Eingaben verständlich erklärt | ja |
+| T-155 | Cloud: Sichern und Wiederherstellen ergibt dieselben Bytes, neue Sicherung ersetzt die alte | ja |
+| T-156 | Cloud: fremde Dateien unerreichbar, Fehler des Dienstes übersetzt | ja |
+| T-157 | Spitzenbremse: bis zum Zielbestand keine Bremse, darüber stetig bis zur Untergrenze | ja |
+| T-158 | Spitzenbremse bremst nur Wachstum, nie Abbau | ja |
+| T-159 | Rivalitäten: Sockel regional und historisch liegt bei oder über der Derbygrenze | ja |
+| T-160 | Die 32 Schritte der User Journey (Master 51) von der Karrieregründung bis in die dritte Saison | ja |
+| B-10 | Browser: alle Bereiche, Profil, Taktik, Spieltag mit Wechsel, Bericht, Neustart, Export, Import, zweiter Tab (Handy, Tablet und Computer), Einführung durchklicken und überspringen, Hinweis zur Cloud | besteht |
 
 ## 6. Managertypen für den Release-Test
 
 Zehn automatische Manager spielen je zehn Saisons: je einer pro Skillkategorie, ein ausgewogener, ein passiver und ein absichtlich schlechter. Erwartung: Jede Spezialisierung kann erfolgreich sein, keine gewinnt deutlich häufiger, der schlechte Manager wird entlassen.
+
+Werkzeug: `npm run simulate:managers -- 10 manager`. Ergebnis Etappe 8: siehe `01-entscheidungen.md`, Abschnitt Etappe 8.

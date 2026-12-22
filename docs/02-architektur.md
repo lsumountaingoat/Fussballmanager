@@ -12,7 +12,7 @@ flowchart TD
   SIM <--> WORLD["Weltzustand im Speicher"]
   WORLD <--> REPO["Repositories"]
   REPO <--> DB[("SQLite-Datei im Browser")]
-  DB -.->|"später: Sicherungskopie"| SB["Supabase"]
+  DB -.->|"Sicherungskopie der Datei"| SB["Supabase"]
 ```
 
 Die Simulation läuft in einem eigenen Thread (Web Worker). Die Oberfläche bleibt bedienbar, während eine Woche oder Saison gerechnet wird. Derselbe Code läuft ohne Oberfläche in Node für Tests und Langzeitläufe.
@@ -34,7 +34,7 @@ Die Simulation läuft in einem eigenen Thread (Web Worker). Die Oberfläche blei
 | Datenbank | SQLite als WebAssembly im Browser | Vorgabe SQLite mit Fremdschlüsseln und Migrationen, ohne Serverkosten und offline spielbar |
 | Tests | Vitest, SQLite in Node | Dieselben SQL-Dateien wie im Browser |
 | Code | GitHub mit automatischen Tests | Jeder Stand ist geprüft |
-| Cloud | Supabase, ab Etappe 8 | Login und Sicherung der ganzen Datei, keine Spiellogik |
+| Cloud | Supabase, seit Etappe 8 | Login und Sicherung der ganzen Datei, keine Spiellogik |
 
 **Warum nicht alles in Supabase?** Eine Saison erzeugt rund 130'000 Spieler-Match-Zeilen pro Spielstand, und jeder simulierte Tag bräuchte viele Netzwerkabfragen. Als Datei ist ein Spielstand nach 30 Saisons rund 77 MB gross (gemessen mit `npm run simulate -- 30 langzeit --save`, noch ohne Buchungen und Nachrichten).
 

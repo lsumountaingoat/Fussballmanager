@@ -237,7 +237,7 @@ Die Reservevereine liegen 1.5 bis 2.5 Punkte über dem Ziel, erlaubt sind 3.
 | Name des Spiels. «Football Manager» ist der Name eines bekannten Spiels und wohl als Marke geschützt. Die App heisst vorläufig «Fussballmanager». | vor der Veröffentlichung |
 | Wirtschaftswerte: TV-Gelder, Sponsoring, Preisgelder, Gehälter. Die Specs nennen nur Arten, keine Beträge. Löhne und Startkonten haben seit Etappe 2 vorläufige Werte. | Etappe 5 |
 | ~~Ereigniswahrscheinlichkeiten. Die Specs nennen nur Typen und grobe Häufigkeit.~~ Erledigt in Etappe 7B. | ~~Etappe 7~~ |
-| Spitzenspieler-Drift. Nach 20 und mehr Saisons liegt der Schnitt der Spieler mit Overall 90+ bei 14.5 bis 16.3, die Grenze der Warnung T-41 ist 15. Schon in Etappe 7A lag der Lauf mit Speicherdatei (Seed 11) bei 14.7. Läufe in 7B: Seed 7 ohne Warnung, Seed 11 ohne Datei 14.5, mit Datei 16.3 (T-41). Die Grenze bleibt, die Ursache gehört in die Langzeitabstimmung. | Etappe 8 |
+| ~~Spitzenspieler-Drift.~~ Erledigt in Etappe 8: Die Ursache waren Jahrgangswellen (nicht ein steigender Bestand an Potenzial). Die Spitzenbremse hält den Bestand bei höchstens 17, siehe Abschnitt «Etappe 8». | erledigt |
 | Alter: Die Profis sind im Schnitt 25 Jahre alt, in der Startwelt 27. Ohne Ablösen und Gehälter bevorzugt die KI junge Spieler. | Etappe 5 |
 | ~~Steigt der Verein des Spielers in den Reservepool ab, fehlt noch das Vertragsende nach E-04.~~ Erledigt in Etappe 6C, siehe unten. | Etappe 6 |
 | ~~Wirkung der Skillstufen ausser Taktik und Scouting.~~ Erledigt in Etappe 6A, siehe unten. | Etappe 6 |
@@ -427,6 +427,33 @@ Ich lege dafür jeweils Startwerte fest, begründe sie hier und teste sie.
 **Auswirkung:** Der Ausbau ist ein Geldgrab mit Verzögerung: Mit 2 % bis 18 % eines Jahresumsatzes pro Stufe und gut einem Jahr Bauzeit lohnt er sich über Jahre, wie der Spec es verlangt. Ziele machen Wechsel und Verlängerungen glaubwürdiger: Ein Stürmer, der international spielen will, wechselt eher zu Diamond-League-Vereinen.
 
 **Testergebnis:** T-144 bis T-150 grün, `npm run check` 288/288, Browsertest bestanden (Handy und Desktop). `simulate -- 30 7` und `-- 30 11`: keine Warnungen, Einrichtungen im Schnitt 5.8 bis 5.9 (stabil über 30 Saisons). Zwei Funde während der Läufe: (1) KI-Ausbauten wurden zuerst ohne Buchung abgezogen, T-71 hat es gemeldet, jetzt gebucht. (2) Das Ziel «mehr Gehalt» zählt nicht mehr in die Anziehungskraft, weil das Gehalt schon im Angebot steckt. Die Untergrenze für Trainerentlassungen (T-118) gilt neu als Schnitt über drei Jahre: Einzelne Jahre streuen stark (4 bis 38 bei Mittel 15), ein Einzeljahr mit 4 war Zufall und keine Fehlfunktion.
+
+## Etappe 8: Feinschliff (8.1 bis 8.6)
+
+**Ursprünglich:** Langzeitläufe gingen bis 30 Saisons. Die Oberfläche kannte nur Handy und Computer, es gab keine Einführung, keine Cloud und keine Veröffentlichung.
+
+**Problem:** Die 100-Saisons-Läufe (Bible 22.2) zeigten zwei Fehler, die nach 30 Saisons nicht sichtbar waren:
+1. **Weltstars in Wellen.** Der Bestand an Spielern mit Overall 90+ schwankte in Jahrgangswellen von 4 bis 26, im Schnitt eines Jahrzehnts bis 22 (erlaubt: 15, nie über 25). Die Ursache war nicht der Bestand an hohem Potenzial (er blieb bei 62 bis 85), sondern die Umsetzung: In Wellenjahren wurden 30 % statt 14 % der Spieler mit Potenzial 92+ tatsächlich Weltstars.
+2. **Derbys starben aus.** Regionale und historische Rivalitäten glitten auf einen Sockel von 25 und 20, die Derbygrenze liegt bei 40. Nach rund 70 Saisons gab es nur noch 1 bis 3 Derbys in der Welt.
+
+**Neu:**
+- **Spitzenbremse** (`developmentConfig.starBrake`): Gibt es mehr als 10 Spieler mit Overall 90+, wächst jeder Spieler ab Overall 84 pro Stern darüber um 5 % langsamer, höchstens bis auf 30 %. Abbau bleibt unberührt, bis 10 Sterne ändert sich nichts. Der Bestand wird einmal im Monat gezählt, die Engine bekommt nur den fertigen Faktor (`starBrake`, `eliteBrake`).
+- **Rivalitätssockel** (`rivalryConfig.floor`): regional 45, historisch 40, beide also mindestens auf der Derbygrenze. Sportliche und Ereignis-Rivalitäten verblassen weiter.
+- **Zehnjahresschnitt in `simulate`:** T-41 prüft zusätzlich den Schnitt der letzten zehn Saisons (höchstens 15).
+- **Tablet:** Die Seitenleiste ist zwischen 768 und 1023 Pixel eine schmale Symbolleiste, ein Tipp klappt sie auf. Handy hat unten eine Navigation, der Computer die volle Leiste.
+- **Einführung** (UI 17.2): Eine Karte in acht Schritten (Dashboard, Kader, Taktik, Training, Transfers, Scouting, Zeitsteuerung, Spielsimulation) mit «Seite öffnen» je Schritt. Sie erscheint bei jeder neuen Karriere, ist jederzeit überspringbar und über «Einführung» im Menü wieder erreichbar. Sie enthält keine Spielwerte.
+- **Cloud** (8.2): Anmeldung mit E-Mail und Passwort bei Supabase, Sicherung der ganzen Spielstand-Datei (gzip) in einen privaten Speicher, Wiederherstellen auf einem anderen Gerät. Die Datenbank-Migration liegt unter `supabase/migrations`, die Anleitung in `docs/06-veroeffentlichung.md`. Ohne Konfiguration zeigt die Startseite einen Hinweis, das Spiel läuft vollständig.
+- **Veröffentlichung** (8.6): `.github/workflows/deploy.yml` baut und veröffentlicht auf GitHub Pages.
+- **Managertypen** (`npm run simulate:managers`): zehn Bots spielen über die echte Session (Aufstellung, Spiele, Verträge, Kaderpflege, Stellensuche), je einer pro Skillkategorie, ein ausgewogener, ein passiver und ein absichtlich schlechter, der immer die elf Schwächsten aufstellt.
+- **User Journey** (T-160): ein einziger Test geht alle 32 Schritte aus Master 51 durch, mit je einem sichtbaren Beleg.
+
+**Auswirkung:** Spitzenspieler bleiben selten (Schnitt rund 11, höchstens 17 in 100 Saisons, vorher 26). Wer die Welt über Jahrzehnte spielt, hat durchgehend Derbys. Die Bremse trifft nur Wellenjahre, nicht die Normalwelt.
+
+**Testergebnis:** `npm run check` 296/296 (T-153 bis T-160 neu, T-140 an den neuen Sockel angepasst), Browsertest bestanden auf Handy, Tablet und Computer. `simulate -- 100 7` und `-- 100 11`: keine Warnungen, Spitzenspieler im Schnitt rund 11, höchstens 17, Einrichtungen Ø 6.2. Zehn Managertypen über zehn Saisons: keine Fehler, Welt gültig, keine Warnungen. Kein Typ sticht heraus (mittlerer Rang 6.7 bis 17.9, der beste war der Transferspezialist, der nie entlassen wurde und mit Rang 5 bis 9 in der zweiten Liga blieb, zwei Typen mit gleichem Verlauf, weil ihre Fähigkeiten ohne Scouting und Handel nichts bewirken). Der passive Manager wird nach sechs Saisons entlassen, der absichtlich schlechte zehnmal, er bleibt rund 2000 Tage arbeitslos, die Karriere läuft weiter.
+
+**Noch offen:**
+- Cloud-Anmeldung und -Sicherung sind gegen einen nachgebauten Dienst geprüft (T-153 bis T-156), nicht gegen ein echtes Supabase-Projekt. Das geht erst, wenn der Besitzer Projekt-URL und öffentlichen Schlüssel einträgt.
+- Die zehn Managertypen starten bewusst bei einem der schwächsten Vereine. Kein Bot holt in zehn Saisons einen Titel, alle landen nach der ersten Entlassung in den unteren Ligen. Das ist beabsichtigt (UI 17.1: kein Topverein zum Start), zeigt aber, dass der Aufstieg viel aktives Handeln braucht. Ob das zu schwer ist, muss ein Mensch beim Spielen beurteilen.
 
 ## Quellen
 

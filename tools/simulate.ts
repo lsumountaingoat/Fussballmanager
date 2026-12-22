@@ -175,6 +175,7 @@ for (let i = 0; i < seasons; i++) {
   if (Math.abs(proCount / startPros - 1) > 0.05) warn(`${year + 1}: ${proCount} Profis statt ${startPros}`);
   eliteHistory.push(elite);
   if (elite > 25) warn(`T-41 ${year}: ${elite} Spieler mit Overall 90+`);
+  if (eliteHistory.length >= 10) { const window = mean(eliteHistory.slice(-10)); if (window > 15) warn(`T-41 ${year}: im Schnitt der letzten zehn Saisons ${window.toFixed(1)} Spieler mit Overall 90+`); }
   for (const value of injured.length > 0 ? [mean(injured)] : []) if (value < 1 || value > 3) warn(`T-35 ${year}: ${value.toFixed(1)} Verletzte pro Kader`);
   if (goals < 2.4 || goals > 3) warn(`T-30 ${year}: ${goals.toFixed(2)} Tore pro Spiel`);
   if (seconds > 60) warn(`T-48 ${year}: ${seconds.toFixed(0)} s`);

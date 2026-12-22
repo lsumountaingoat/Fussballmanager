@@ -88,6 +88,8 @@ async function journey(context: BrowserContext, mode: 'persistent' | 'snapshot',
   await page.getByText('Alles in Ordnung').waitFor({ timeout: 60_000 });
   console.log(`${label}: Speichertest ${(await page.locator('[role=status] dl').innerText()).replace(/\s*\n\s*/g, ' ')}`);
 
+  await page.getByRole('region', { name: 'Cloud-Sicherung' }).getByText('nicht eingerichtet').waitFor();
+  await noOverflow(page, `${label} Cloud-Hinweis`);
   await page.getByRole('button', { name: 'Neue Karriere' }).click();
   await noOverflow(page, `${label} Formular`);
   await shot(page, `${label}-2-formular`);

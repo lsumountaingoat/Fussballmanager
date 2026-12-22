@@ -126,12 +126,12 @@ Die tägliche Speicherung ist fertig und in Node getestet. Im Browser läuft sie
 
 | Nr. | Aufgabe | Spec |
 |---|---|---|
-| 8.1 | Balancing mit 100 Saisons und zehn Managertypen | Bible 22.2 |
-| 8.2 | Login und Cloud-Sicherung mit Supabase | neu |
-| 8.3 | Tablet- und Smartphone-Ansichten | UI 18 |
-| 8.4 | Einführung zum Überspringen | UI 17.2 |
-| 8.5 | Leistung nach Zielwerten | Master 49 |
-| 8.6 | Veröffentlichung | neu |
+| 8.1 | ✅ Balancing mit 100 Saisons und zehn Managertypen | Bible 22.2 |
+| 8.2 | ✅ Login und Cloud-Sicherung mit Supabase (Einrichtung durch den Besitzer nötig, siehe `06-veroeffentlichung.md`) | neu |
+| 8.3 | ✅ Tablet- und Smartphone-Ansichten | UI 18 |
+| 8.4 | ✅ Einführung zum Überspringen | UI 17.2 |
+| 8.5 | ✅ Leistung: Messwerte und Warnschwellen (`simulate`, T-48), die 32 Schritte als Test (T-160) | Master 49, 51 |
+| 8.6 | ✅ Veröffentlichung: Workflow für GitHub Pages, Anleitung | neu |
 
 ## Nicht im MVP
 

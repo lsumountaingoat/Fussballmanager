@@ -32,6 +32,12 @@ export const developmentConfig = {
   ],
   /** Entwicklung läuft monatlich, verteilt auf 28 Tage. Anteil einer Saison je Monat. */
   stepsPerSeason: 12,
+  /**
+   * Spitzenbremse (Bible 4.6, 21.4: Weltstars bleiben selten). Gibt es mehr Spieler mit Overall 90+ als `targetElite`,
+   * wächst jeder Spieler ab `fromOverall` pro Stern darüber um `perExtra` langsamer, höchstens bis auf `min`. Abbau bleibt unberührt.
+   * Grund: Jahrgänge laufen in Wellen durch die Welt, ohne Bremse stieg der Bestand in 100 Saisons von 4 auf 26.
+   */
+  starBrake: { fromOverall: 84, eliteFrom: 90, targetElite: 10, perExtra: 0.05, min: 0.3 },
   /** Zufällige Streuung der Saisonentwicklung je Spieler. */
   seasonNoise: 0.15,
   /** Trainingsqualität = base + perLevel * Mittel aus Trainingszentrum und Trainerstab. */

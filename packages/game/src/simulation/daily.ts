@@ -1,5 +1,5 @@
 import { developmentConfig, injuryConfig, squadPlanningConfig, trainingConfig, type Attribute } from '@fm/config';
-import { drawInjury, injuryRiskFactor, lateSigning, marketValue, monthlyProgress, recover, round, seasonFactor, trainingQuality, type PlayerRow } from '@fm/engine';
+import { drawInjury, injuryRiskFactor, lateSigning, marketValue, monthlyProgress, recover, round, seasonFactor, starBrake, trainingQuality, type PlayerRow } from '@fm/engine';
 import { ageOn } from '../calendar-age.ts';
 import { monthsBetween, weekday, type SimulationContext } from './context.ts';
 import { injure } from './match-day.ts';
@@ -69,6 +69,10 @@ export function monthlyDevelopment(sim: SimulationContext): void {
   const { store } = sim;
   const plan = userPlanEffects(sim);
   relationshipDrift(sim);
+  const brakeCfg = developmentConfig.starBrake;
+  let elites = 0;
+  for (const p of store.world.player) if (p.careerStatus !== 'future' && p.careerStatus !== 'retired' && store.state.get(p.playerId)!.overall >= brakeCfg.eliteFrom) elites += 1;
+  const brake = starBrake(elites);
   for (const player of store.world.player) {
     if (player.careerStatus === 'future') continue;
     const { playerId } = player;
@@ -80,6 +84,7 @@ export function monthlyDevelopment(sim: SimulationContext): void {
     const age = ageOn(player.dateOfBirth, sim.date);
     const progress = monthlyProgress({
       position: player.primaryPosition, attributes: row as Record<Attribute, number>, limits: store.limits.get(playerId)!, hiddenPotential: hidden.hiddenPotential, developmentRate: hidden.developmentRate, declineRate: hidden.declineRate, peakAge: hidden.peakAge, age,
+      eliteBrake: state.overall >= brakeCfg.fromOverall ? brake : 1,
       training: trainingOf(sim, facilities, player.careerStatus === 'youth', contract?.clubId ?? player.youthClubId, age, plan.qualityFactor),
       playingTimeShare: playingTimeShare(sim, player), ...((contract?.clubId ?? player.youthClubId) === sim.userClubId && sim.userClubId !== 0 ? { boosts: boostsFor(sim, plan, playerId, player.primaryPosition === 'TW') } : {}), morale: state.morale, professionalism: player.professionalism, seasonFactor: seasonFactor(sim.rng('development', sim.seasonId, playerId)),
     });

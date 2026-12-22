@@ -116,8 +116,8 @@ export const rivalryConfig = {
   fansWin: 4, fansLoss: -4,
   /** Jedes Derby macht die Rivalität stärker, ein Sieg des Aussenseiters noch mehr. */
   perDerby: 2, upsetBonus: 2,
-  /** Jahresende: Stärke gleitet auf den Sockel der Herkunft zu, Rivalen in verschiedenen Ligen verlieren mehr. */
-  floor: { regional: 25, historical: 20, sporting: 8, event: 5 },
+  /** Jahresende: Stärke gleitet auf den Sockel der Herkunft zu, Rivalen in verschiedenen Ligen verlieren mehr. Regionale und historische Sockel liegen bei oder über der Derbygrenze, sonst starben alle Derbys nach rund 70 Saisons aus. */
+  floor: { regional: 45, historical: 40, sporting: 8, event: 5 },
   yearlyDecay: 0.1, differentLeaguePenalty: 6,
   /** Entsteht neu, wenn zwei Vereine in zwei Saisons nacheinander in der gleichen Liga Nachbarn in der Spitze waren oder im Final standen. */
   newSporting: { startStrength: 30, maxPerClub: 3, titleRaceGap: 3, raise: 6 },

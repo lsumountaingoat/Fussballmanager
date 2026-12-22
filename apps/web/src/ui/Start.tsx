@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { game } from '../client.ts';
 import type { SaveSummary, StartInfo, StorageTestResult } from '../worker/protocol.ts';
+import { CloudPanel } from './CloudPanel.tsx';
 import { Crest } from './Crest.tsx';
 import { date, megabytes } from './format.ts';
 
@@ -86,6 +87,8 @@ export function Start({ info, saves, onSaves, onNew, onOpen, onError, busy }: Pr
           ))}
         </ul>
       )}
+
+      <CloudPanel saves={saves} busy={busy} onSaves={onSaves} onError={onError} />
 
       <section className="mt-12 rounded-2xl border border-line p-4">
         <h2 className="text-lg font-bold">Speicher auf diesem Gerät</h2>

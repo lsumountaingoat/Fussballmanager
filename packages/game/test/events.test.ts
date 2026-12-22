@@ -158,7 +158,7 @@ describe('Rivalitäten und Derbys (T-139 bis T-141)', { timeout: 600_000 }, () =
     evolveRivalries(ctx, [[{ ...row(clubs[0]!, 70), position: 1 }, { ...row(clubs[1]!, 69), position: 2 }]], []);
     for (const r of sim.world.club_rivalry) {
       const old = before.find((b) => b.clubAId === r.clubAId && b.clubBId === r.clubBId);
-      if (old) expect(r.intensity).toBeLessThanOrEqual(Math.max(old.intensity, 40));
+      if (old) expect(r.intensity).toBeLessThanOrEqual(Math.max(old.intensity, rivalryConfig.floor.regional));
       expect(r.clubAId).toBeLessThan(r.clubBId);
       expect(r.intensity).toBeGreaterThanOrEqual(rivalryConfig.removeBelow);
     }
