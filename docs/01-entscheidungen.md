@@ -237,6 +237,7 @@ Die Reservevereine liegen 1.5 bis 2.5 Punkte über dem Ziel, erlaubt sind 3.
 | Name des Spiels. «Football Manager» ist der Name eines bekannten Spiels und wohl als Marke geschützt. Die App heisst vorläufig «Fussballmanager». | vor der Veröffentlichung |
 | Wirtschaftswerte: TV-Gelder, Sponsoring, Preisgelder, Gehälter. Die Specs nennen nur Arten, keine Beträge. Löhne und Startkonten haben seit Etappe 2 vorläufige Werte. | Etappe 5 |
 | ~~Ereigniswahrscheinlichkeiten. Die Specs nennen nur Typen und grobe Häufigkeit.~~ Erledigt in Etappe 7B. | ~~Etappe 7~~ |
+| Spitzenspieler-Drift. Nach 20 und mehr Saisons liegt der Schnitt der Spieler mit Overall 90+ bei 14.5 bis 16.3, die Grenze der Warnung T-41 ist 15. Schon in Etappe 7A lag der Lauf mit Speicherdatei (Seed 11) bei 14.7. Läufe in 7B: Seed 7 ohne Warnung, Seed 11 ohne Datei 14.5, mit Datei 16.3 (T-41). Die Grenze bleibt, die Ursache gehört in die Langzeitabstimmung. | Etappe 8 |
 | Alter: Die Profis sind im Schnitt 25 Jahre alt, in der Startwelt 27. Ohne Ablösen und Gehälter bevorzugt die KI junge Spieler. | Etappe 5 |
 | ~~Steigt der Verein des Spielers in den Reservepool ab, fehlt noch das Vertragsende nach E-04.~~ Erledigt in Etappe 6C, siehe unten. | Etappe 6 |
 | ~~Wirkung der Skillstufen ausser Taktik und Scouting.~~ Erledigt in Etappe 6A, siehe unten. | Etappe 6 |
@@ -409,7 +410,7 @@ Ich lege dafür jeweils Startwerte fest, begründe sie hier und teste sie.
 
 **Auswirkung:** Pro Saison rund 100 bis 120 Ereignisse für den Spielerverein, davon 15 bis 20 Interviews und 2 bis 4 seltene, quer durch 30 bis 40 Arten. Der Zuschauerzuschlag und die Moral bei Derbys gelten für alle Vereine gleich. Der Preis für die KI ist nur der Ruf-Zuschlag der Fans. Kasse: Einzelne Entscheidungen bewegen höchstens 7 Prozent eines Ligajahresumsatzes (Investor).
 
-**Testergebnis:** T-129 bis T-141 grün (Katalog, Gewichtung, Interviewmatrix, Wochentakt, Fristen, Folgen, Speichern und Laden, Derby, Jahresende, `checkWorld`). Langzeitlauf `npm run simulate -- 30 7` und `-- 30 11 --save` mit den neuen Warnungen T-142 (Rivalitäten) und T-143 (Ereignisse pro Jahr).
+**Testergebnis:** T-129 bis T-141 grün (Katalog, Gewichtung, Interviewmatrix, Wochentakt, Fristen, Folgen, Speichern und Laden, Derby, Jahresende, `checkWorld`). Langzeitlauf `npm run simulate -- 30 7` (keine Warnungen) und `-- 30 11` (keine Warnungen) sowie `-- 30 11 --save` mit den neuen Warnungen T-142 (Rivalitäten) und T-143 (Ereignisse pro Jahr, im ersten Jahr 115 Ereignisse, 17 Interviews, 3 seltene, 36 Arten). Der Lauf mit Speicherdatei meldet nur die bekannte Randwarnung T-41 (siehe «Noch offen»). Die Browserprüfung besteht, `npm run check` 281 von 281 grün.
 
 ## Quellen
 
