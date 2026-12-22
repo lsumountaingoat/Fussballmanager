@@ -76,7 +76,7 @@ export function useAbility(sim: SimulationContext, ability: AbilityKey): string 
     let eased = 0;
     for (const r of store.world.player_relationship) {
       if (r.value >= 0 || !ids.has(r.playerAId) || !ids.has(r.playerBId)) continue;
-      r.value = Math.min(0, r.value + ABILITIES.conflictTalk.relationshipGain * (1 + sim.effects.conflictRelief));
+      r.value = Math.min(0, Math.round(r.value + ABILITIES.conflictTalk.relationshipGain * (1 + sim.effects.conflictRelief)));
       store.touch('player_relationship', r);
       eased += 1;
     }

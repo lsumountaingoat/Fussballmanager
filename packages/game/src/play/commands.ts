@@ -1,3 +1,4 @@
+import { captainChangeEffect } from '../simulation/training.ts';
 import { FORMATION_SLOTS, FORMATIONS, matchConfig, MENTALITIES, STYLES, type Formation, type Mentality, type PlayingStyle } from '@fm/config';
 import { assign, fitnessFactor, overallAt, round, type Instructions } from '@fm/engine';
 import { forgetTactic, matchPlayer } from '../simulation/match-day.ts';
@@ -99,6 +100,9 @@ export function useAutomaticLineup(sim: SimulationContext): void {
 export function setCaptain(sim: SimulationContext, playerId: number): void {
   if (!ownSquad(sim).has(playerId)) throw new PlayError('Ein Spieler gehört nicht zu deinem Kader.');
   const club = sim.store.club.get(sim.userClubId)!;
+  if (club.captainId === playerId) return;
+  const old = club.captainId;
   club.captainId = playerId;
+  captainChangeEffect(sim, old, playerId);
   sim.store.touch('club', club);
 }

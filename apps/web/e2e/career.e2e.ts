@@ -134,6 +134,19 @@ async function journey(context: BrowserContext, mode: 'persistent' | 'snapshot',
   const unlock = page.getByRole('button', { name: /freischalten/ }).and(page.locator(':not([disabled])')).first();
   if (await unlock.count() > 0) { await unlock.click(); await page.getByText('frei', { exact: true }).first().waitFor(); }
   await shot(page, `${label}-4-skilltree`);
+  // Training und Teamchemie.
+  await section(page, 'Verein');
+  await page.getByRole('button', { name: 'Training', exact: true }).click();
+  await page.getByRole('heading', { name: 'Wochenplan' }).waitFor();
+  await noOverflow(page, `${label} Training`);
+  await page.getByRole('combobox', { name: 'Schwerpunkt Montag' }).selectOption('finishing');
+  await page.getByText('Gegenüber dem Standardplan').waitFor();
+  await shot(page, `${label}-4-training`);
+  await section(page, 'Verein');
+  await page.getByRole('button', { name: 'Teamchemie', exact: true }).click();
+  await page.getByRole('heading', { name: /^Teamchemie \d/ }).waitFor();
+  await noOverflow(page, `${label} Teamchemie`);
+  await shot(page, `${label}-4-chemie`);
 
   // Spielerprofil mit allen sechs Bereichen.
   await section(page, 'Kader');

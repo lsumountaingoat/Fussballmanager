@@ -1,3 +1,4 @@
+import { processCamps, trainingWeek } from './training.ts';
 import type { SqlDriver } from '@fm/db';
 import { deleteRows, insertRows, updateRows } from '@fm/db';
 import { WORLD_TABLES, type MatchRow, type WorldTables } from '@fm/engine';
@@ -44,6 +45,8 @@ export class Simulator {
     const { date } = sim;
     recoverPlayers(sim);
     trainingInjuries(sim);
+    trainingWeek(sim);
+    processCamps(sim);
     const matches = playMatches(sim);
     if (matches.length > 0) advanceCompetitions(sim, matches);
     matchDayFinance(sim, matches);

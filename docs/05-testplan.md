@@ -130,6 +130,14 @@ Die Zielwerte sind Startwerte. Änderungen werden in `01-entscheidungen.md` begr
 | T-98 | Alle 35 Stufen haben eine Wirkung, ohne Stufen keine, Transfer-Hebel wirken auf Verhandlung | ja |
 | T-99 | Aktive Fähigkeiten: nur mit Stufe, Abklingzeit, Wirkung auf Moral | ja |
 | T-100 | Saison: XP und Reputation (1 bis 100), Speichern und Laden ergibt dieselbe Welt, `checkWorld` leer | ja |
+| T-101 | Trainingsplan: Standard neutral, Schwerpunkt fördert und bremst, Intensität wirkt auf Qualität und Risiko | ja |
+| T-102 | Plan und Einzeltraining: Eingaben geprüft, Verwässerung ab 4, höchstens 8 | ja |
+| T-103 | Plan mit Schwerpunkt Abschluss steigert den Abschluss des Kaders stärker als der Standardplan | ja |
+| T-104 | Trainingslager: Regeln, Kosten, Wirkung, keine Kollision mit Pflichtspielen | ja |
+| T-105 | Teammassnahmen: Kosten, Abklingzeit, Wirkung als Spanne, Konfliktgespräch | ja |
+| T-106 | Kapitänswechsel wirkt auf Chemie und wird festgehalten | ja |
+| T-107 | Chemie-Ansicht: Bestandteile, Gewichte 100 %, Einfluss -5 bis +4 % | ja |
+| T-108 | Speichern und Laden mit Plan, Einzeltraining und Lager ergibt dieselbe Welt, `checkWorld` leer | ja |
 | B-10 | Browser: alle Bereiche, Profil, Taktik, Spieltag mit Wechsel, Bericht, Neustart, Export, Import, zweiter Tab (Handy und Computer) | besteht |
 
 ## 6. Managertypen für den Release-Test

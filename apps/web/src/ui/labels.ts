@@ -75,7 +75,7 @@ export const OFFER_STATUS: Record<string, string> = { pending: 'wartet auf Antwo
 export const OFFER_NEEDS: Record<string, string> = { club: 'Der Verein hat ein Gegenangebot gemacht.', terms: 'Jetzt geht es um den Vertrag.', confirm: 'Der Spieler fordert mehr Lohn.', incoming: 'Ein Verein will einen deiner Spieler.' };
 export const FINANCE_TYPE: Record<string, string> = {
   tv: 'Fernsehgelder', sponsoring: 'Sponsoring', merchandising: 'Fanartikel', prizeMoney: 'Preisgelder', tickets: 'Eintritte', transfers: 'Transfers', investor: 'Investor',
-  playerWages: 'Spielerlöhne', staffWages: 'Löhne Stab', bonuses: 'Prämien', stadium: 'Stadion', scouting: 'Scouting', training: 'Training', youthAcademy: 'Jugendakademie', facilities: 'Anlagen', trainingCamp: 'Trainingslager', owner: 'Ausschüttung Eigner', debt: 'Schuldendienst',
+  playerWages: 'Spielerlöhne', staffWages: 'Löhne Stab', bonuses: 'Prämien', stadium: 'Stadion', scouting: 'Scouting', training: 'Training', youthAcademy: 'Jugendakademie', facilities: 'Anlagen', trainingCamp: 'Trainingslager', teamEvent: 'Teammassnahmen', owner: 'Ausschüttung Eigner', debt: 'Schuldendienst',
 };
 
 export const SKILL_CATEGORY: Record<string, string> = {
@@ -99,3 +99,17 @@ export const ABILITY: Record<string, { name: string; text: string }> = {
   conflictTalk: { name: 'Aussprache', text: 'Entschärft negative Beziehungen im Kader.' },
   transferPersuasion: { name: 'Überzeugungsarbeit', text: 'Spieler finden deinen Verein eine Woche lang attraktiver. Garantiert keinen Transfer.' },
 };
+
+export const FOCUS_NAME: Record<string, string> = {
+  stamina: 'Ausdauer', strength: 'Kraft', speed: 'Geschwindigkeit', technique: 'Technik', passing: 'Passspiel', finishing: 'Abschluss', defence: 'Defensive', setPieces: 'Standards', tactics: 'Taktik', chemistry: 'Teamchemie', recovery: 'Regeneration',
+};
+export const INTENSITY_NAME: Record<string, string> = { low: 'Niedrig', normal: 'Normal', high: 'Hoch' };
+export const WEEKDAY_NAME = ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+export const MEASURE_NAME: Record<string, { name: string; text: string }> = {
+  jointTraining: { name: 'Gemeinsames Training', text: 'Eine Einheit, die alle zusammen bestreiten.' },
+  teamEvent: { name: 'Teamevent', text: 'Ein Abend ausserhalb des Platzes. Hebt die Stimmung.' },
+  conflictTalk: { name: 'Konfliktgespräch', text: 'Du sprichst den schlechtesten Streit im Kader an. Es kann auch schiefgehen.' },
+  integration: { name: 'Neuzugang integrieren', text: 'Hilft den am wenigsten integrierten Spielern, sich einzuleben.' },
+};
+export const ACTIVITY_NAME: Record<string, string> = { training_camp: 'Trainingslager', joint_training: 'Gemeinsames Training', team_event: 'Teamevent', conflict_talk: 'Konfliktgespräch', captain_change: 'Kapitänswechsel', integration: 'Integration' };
+export const CHEMISTRY_PART: Record<string, string> = { relationships: 'Beziehungen', integration: 'Integration und gemeinsame Spielzeit', hierarchy: 'Hierarchie', morale: 'Moral', familiarity: 'Eingespieltheit' };

@@ -1,7 +1,7 @@
 import type {
   AdvanceResult, CareerOptions, CareerView, ClubScreen, CompetitionScreen, ContractTerms, DashboardView, FinanceView, LoanInfo, RenewalResult, RenewalView, LiveView, MarketFilter, MarketRow, MatchPreview, MessageView, OfferView, PlayerProfile, ReportView, ScoutingCriteria, ScoutingView, SquadRow, TacticChange, TacticsScreen, TermsCheck, TransferInfo, calendarView,
 } from '@fm/game';
-import type { SkillView } from '@fm/game';
+import type { ChemistryView, MeasureKind, SkillView, TrainingView } from '@fm/game';
 import type { AbilityKey, SkillCategory } from '@fm/config';
 
 /**
@@ -75,6 +75,14 @@ export interface GameApi {
   finance(): FinanceView;
   scouting(): ScoutingView;
   skills(): SkillView;
+  training(): TrainingView;
+  chemistry(): ChemistryView;
+  setSession(weekday: number, focus: string, intensity: string): TrainingView;
+  setIndividualFocus(playerId: number, focus: string | null): TrainingView;
+  campCheck(start: string, intensity: string): string | null;
+  scheduleCamp(start: string, intensity: string): TrainingView;
+  cancelCamp(activityId: number): TrainingView;
+  runMeasure(kind: MeasureKind, playerId?: number): { text: string; chemistry: number; view: ChemistryView };
   unlockSkill(category: SkillCategory, stage: number): SkillView;
   useAbility(ability: AbilityKey): { message: string; view: SkillView };
   makeOffer(playerId: number, fee: number, kind: 'permanent' | 'free' | 'pre_contract'): OfferView[];

@@ -26,10 +26,12 @@ export function staticRating(player: MatchPlayer, position: Position, style: Tac
 }
 
 /** Chemie und Eingespieltheit wirken nur hier, einmal auf das ganze Team (B-05). */
+export const chemistryPercent = (chemistry: number): number => interpolate(chemistryConfig.performanceModifier.map((m) => [m.chemistry, m.percent] as const), chemistry);
+
 export function teamFactor(chemistry: number, familiarity: number, hasHomeAdvantage: boolean): number {
-  const chemistryPercent = interpolate(chemistryConfig.performanceModifier.map((m) => [m.chemistry, m.percent] as const), chemistry);
+  const chemistryPercent_ = chemistryPercent(chemistry);
   const { min, max } = cfg.familiarityPercent;
-  return (1 + chemistryPercent / 100) * (1 + (min + ((max - min) * familiarity) / 100) / 100) * (hasHomeAdvantage ? 1 + cfg.homeAdvantagePercent / 100 : 1);
+  return (1 + chemistryPercent_ / 100) * (1 + (min + ((max - min) * familiarity) / 100) / 100) * (hasHomeAdvantage ? 1 + cfg.homeAdvantagePercent / 100 : 1);
 }
 
 export interface Sectors { readonly attack: number; readonly midfield: number; readonly defence: number; readonly goalkeeper: number }

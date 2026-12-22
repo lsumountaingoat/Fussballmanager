@@ -13,6 +13,8 @@ import { loanInfo, type LoanInfo } from './loans.ts';
 import { borrowPlayer, lendPlayer } from '../simulation/loans.ts';
 import { unlockSkill, useAbility } from '../simulation/manager.ts';
 import { skillView, type SkillView } from './skills.ts';
+import { cancelCamp, runMeasure, scheduleCamp, setIndividualFocus, setSession, type MeasureKind } from '../simulation/training.ts';
+import { campProblem, chemistryView, trainingView, type ChemistryView, type TrainingView } from './training.ts';
 import type { AbilityKey, SkillCategory } from '@fm/config';
 import { checkRenewal, renewContract, renewalView, type RenewalResult, type RenewalView } from '../simulation/renewal.ts';
 import { checkTerms, financeView, marketSearch, offerViews, scoutingView, transferInfo, type FinanceView, type MarketFilter, type MarketRow, type OfferView, type ScoutingView, type TermsCheck, type TransferInfo } from './market.ts';
@@ -153,6 +155,15 @@ export class GameSession {
   borrow(playerId: number, sharePercent: number): LoanInfo { this.#requireNoLiveMatch(); borrowPlayer(this.sim, playerId, sharePercent); return this.#saved(loanInfo(this.sim, playerId)!); }
   lend(playerId: number, clubId: number, sharePercent: number): LoanInfo { this.#requireNoLiveMatch(); lendPlayer(this.sim, playerId, clubId, sharePercent); return this.#saved(loanInfo(this.sim, playerId)!); }
   renew(playerId: number, terms: ContractTerms): RenewalResult { this.#requireNoLiveMatch(); const result = renewContract(this.sim, playerId, terms); return this.#saved(result); }
+
+  training(): TrainingView { return trainingView(this.sim); }
+  chemistry(): ChemistryView { return chemistryView(this.sim); }
+  setSession(weekday: number, focus: string, intensity: string): TrainingView { setSession(this.sim, weekday, focus, intensity); return this.#saved(this.training()); }
+  setIndividualFocus(playerId: number, focus: string | null): TrainingView { setIndividualFocus(this.sim, playerId, focus); return this.#saved(this.training()); }
+  campCheck(start: string, intensity: string): string | null { return campProblem(this.sim, start, intensity); }
+  scheduleCamp(start: string, intensity: string): TrainingView { scheduleCamp(this.sim, start, intensity); return this.#saved(this.training()); }
+  cancelCamp(activityId: number): TrainingView { cancelCamp(this.sim, activityId); return this.#saved(this.training()); }
+  runMeasure(kind: MeasureKind, playerId?: number): { text: string; chemistry: number; view: ChemistryView } { this.#requireNoLiveMatch(); const r = runMeasure(this.sim, kind, playerId); return this.#saved({ ...r, view: this.chemistry() }); }
 
   skills(): SkillView { return skillView(this.sim); }
   unlockSkill(category: SkillCategory, stage: number): SkillView { unlockSkill(this.sim, category, stage); return this.#saved(this.skills()); }

@@ -25,3 +25,5 @@ export { checkRenewal, renewContract, renewalView, type RenewalResult, type Rene
 export { loanInfo, type LoanInfo } from './play/loans.ts';
 export { skillView, type SkillView, type SkillStageView, type AbilityView } from './play/skills.ts';
 export { ManagerError } from './simulation/manager.ts';
+export { TrainingError, type MeasureKind } from './simulation/training.ts';
+export { type TrainingView, type ChemistryView } from './play/training.ts';

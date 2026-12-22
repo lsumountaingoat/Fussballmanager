@@ -8,7 +8,7 @@ export interface TableChanges { readonly deleted: readonly object[]; readonly up
 
 /** Tabellen mit fortlaufender Nummer. */
 const ID_FIELD: Partial<Record<TableName, string>> = {
-  player: 'playerId', player_career_goal: 'goalId', player_career_event: 'careerEventId', contract: 'contractId', transfer: 'transferId', club_honour: 'honourId', club_objective: 'objectiveId', staff: 'staffId', manager: 'managerId',
+  player: 'playerId', player_career_goal: 'goalId', player_career_event: 'careerEventId', contract: 'contractId', transfer: 'transferId', club_honour: 'honourId', team_activity: 'activityId', club_objective: 'objectiveId', staff: 'staffId', manager: 'managerId',
   manager_tenure: 'tenureId', competition_season: 'competitionSeasonId', competition_stage: 'stageId', knockout_tie: 'tieId', match: 'matchId', player_injury: 'injuryId', player_suspension: 'suspensionId', inbox_message: 'messageId', finance_entry: 'entryId', loan: 'loanId', transfer_offer: 'offerId', scouting_assignment: 'assignmentId',
 };
 

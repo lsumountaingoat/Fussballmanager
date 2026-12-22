@@ -335,6 +335,25 @@ Ich lege dafür jeweils Startwerte fest, begründe sie hier und teste sie.
 
 **Testergebnis:** T-96 bis T-100 grün. Langzeitlauf `npm run simulate -- 30 7` und `-- 30 11` ohne Warnungen.
 
+## Etappe 6B: Training und Teamchemie (6.4, 6.5)
+
+**Neu:**
+- Trainingswoche (`trainingConfig`): fünf Einheiten (Montag bis Freitag) mit Schwerpunkt (11 Bereiche) und Intensität (niedrig 0.65, normal 1.0, hoch 1.3 Fortschritt, mit Ermüdung und Verletzungsrisiko). Der Standardplan ist neutral. Ein Schwerpunkt fördert die Attribute seines Bereichs um bis zu 50 % schneller und bremst die übrigen (bis -25 %). Die Wirkung läuft über `ProgressInput.boosts` in der monatlichen Entwicklung, die Trainingsqualität bleibt zwischen 0.5 und 1.5.
+- Tactics-Einheiten erhöhen wöchentlich die Eingespieltheit, Teamchemie-Einheiten die Chemie, Regeneration die Fitness. Ermüdung kostet Fitness.
+- Einzeltraining: bis 8 Spieler, ab 4 verwässert es (Zuschlag sinkt auf 3/n, die anderen Attribute des Spielers verlieren 8 %). Der Skill «Gezielte Förderung» verstärkt den Zuschlag.
+- Trainingslager: 7 Tage, höchstens 2 pro Saison, kein Pflichtspiel in der Zeit, Kosten je Spieler und Tag nach Intensität (am Starttag gebucht). Wirkung am Ende: Chemie +1 bis +5, Fitness, Eingespieltheit, Moral. Bei hoher Intensität besteht Verletzungsgefahr.
+- Teammassnahmen (Bible 7.6): gemeinsames Training, Teamevent, Konfliktgespräch, Neuzugang integrieren, Kapitänswechsel. Jede hat Kosten und Abklingzeit, die Wirkung ist eine Spanne (Konfliktgespräch kann misslingen). Alles landet in `team_activity`.
+- Kapitänswechsel wirkt auf die Chemie (Führung und Beliebtheit des neuen gegenüber dem alten Kapitän, -3 bis +4). Der Kapitän zählt zur Hierarchie.
+- Beziehungen im eigenen Kader driften langsam (±1 mit 40 % pro Monat bei gemeinsam zufriedenen oder unzufriedenen Spielern). Beziehungen sind ganze Zahlen.
+- Ansichten: Verein → Training, Verein → Teamchemie (Bestandteile mit Gewicht, Einfluss in Prozent, Hierarchie, Konflikte, Neue Spieler, Massnahmen).
+- Alle Wirkungen gelten nur für den Verein des Spielers. KI-Vereine bleiben unverändert.
+
+**Korrektur an 6A:** Die Fähigkeit «Aussprache» schrieb eine Kommazahl in die Spalte der Beziehung (Ganzzahl). Sie rundet jetzt.
+
+**Auswirkung:** Der Standardplan ändert nichts am bisherigen Spiel. Spezialisieren hilft gezielt und kostet an anderer Stelle.
+
+**Testergebnis:** T-101 bis T-108 grün. Langzeitlauf `npm run simulate -- 30 7` und `-- 30 11` ohne Warnungen.
+
 ## Quellen
 
 - [2026-27 English Football League](https://en.wikipedia.org/wiki/2026%E2%80%9327_English_Football_League), [Championship-Playoffs mit sechs Teams](https://www.skysports.com/football/news/12040/13515549/championship-play-offs-efl-confirms-expansion-from-four-to-six-teams-from-2026-27-season-onwards), [League Two](https://ontourfootball.com/news/league-two-promotion-and-relegation-explained-the-play-off-rules-and-the-road-from-the-national-league)

@@ -1,6 +1,6 @@
 import sqlite3InitModule, { type Sqlite3Static } from '@sqlite.org/sqlite-wasm';
 import { readRows, SaveTooNewError, type Migration, type SqlDriver } from '@fm/db';
-import { CareerInputError, careerView, createSave, GameSession, loadSave, LoanError, ManagerError, PlayError, ScoutingError, TransferError, type LoadedSave } from '@fm/game';
+import { CareerInputError, careerView, createSave, GameSession, loadSave, LoanError, ManagerError, PlayError, TrainingError, ScoutingError, TransferError, type LoadedSave } from '@fm/game';
 import { UserFacingError, type GameApi, type Request, type Response, type SaveSummary, type StartInfo } from './protocol.ts';
 import { createMemoryStore, createPersistentStore, createSnapshotStore, type SaveStore } from './stores.ts';
 
@@ -199,6 +199,14 @@ const api: { [M in keyof GameApi]: (...args: Parameters<GameApi[M]>) => Promise<
   async finance() { return session().finance(); },
   async scouting() { return session().scouting(); },
   async skills() { return session().skills(); },
+  async training() { return session().training(); },
+  async chemistry() { return session().chemistry(); },
+  async campCheck(start, intensity) { return session().campCheck(start, intensity); },
+  setSession: (d, f, i) => change((s) => s.setSession(d, f, i)),
+  setIndividualFocus: (id, f) => change((s) => s.setIndividualFocus(id, f)),
+  scheduleCamp: (d, i) => change((s) => s.scheduleCamp(d, i)),
+  cancelCamp: (id) => change((s) => s.cancelCamp(id)),
+  runMeasure: (k, id) => change((s) => s.runMeasure(k, id)),
   unlockSkill: (category, stage) => change((s) => s.unlockSkill(category, stage)),
   useAbility: (ability) => change((s) => s.useAbility(ability)),
   makeOffer: (id, fee, kind) => change((s) => s.makeOffer(id, fee, kind)),
@@ -279,7 +287,7 @@ addEventListener('message', (event: MessageEvent<Request>) => {
       const result = await (api[method] as (...a: unknown[]) => Promise<unknown>)(...args);
       send({ id, ok: true, result });
     } catch (error) {
-      const expected = error instanceof UserFacingError || error instanceof CareerInputError || error instanceof PlayError || error instanceof TransferError || error instanceof ScoutingError || error instanceof LoanError || error instanceof ManagerError || error instanceof SaveTooNewError;
+      const expected = error instanceof UserFacingError || error instanceof CareerInputError || error instanceof PlayError || error instanceof TransferError || error instanceof ScoutingError || error instanceof LoanError || error instanceof ManagerError || error instanceof TrainingError || error instanceof SaveTooNewError;
       if (!expected) console.error(error);
       send({ id, ok: false, message: error instanceof Error ? error.message : String(error), expected });
     }

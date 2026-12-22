@@ -36,14 +36,23 @@ export interface ChemistryInput {
   readonly familiarity: number;
 }
 
+/** Bestandteile der Teamchemie, je 0 bis 100, mit dem Gewicht aus Bible 7.2. */
+export function chemistryParts(input: ChemistryInput): { relationships: number; integration: number; hierarchy: number; morale: number; familiarity: number } {
+  const pairs = Math.max(1, (input.squadSize * (input.squadSize - 1)) / 2);
+  return {
+    relationships: clamp(58 + (input.relationshipSum / pairs) * 5, 0, 100),
+    integration: mean(input.integration),
+    hierarchy: input.leadership.length === 0 ? 30 : clamp(mean(input.leadership) + 8, 0, 100),
+    morale: mean(input.morale),
+    familiarity: input.familiarity,
+  };
+}
+
 /** Wohin die Teamchemie strebt (Gewichte aus Bible 7.2). Gemeinsame Minuten stecken in der Integration. */
 export function chemistryTarget(input: ChemistryInput): number {
   const w = chemistryConfig.weights;
-  const pairs = Math.max(1, (input.squadSize * (input.squadSize - 1)) / 2);
-  const relationships = clamp(58 + (input.relationshipSum / pairs) * 5, 0, 100);
-  const hierarchy = input.leadership.length === 0 ? 30 : clamp(mean(input.leadership) + 8, 0, 100);
-  const integration = mean(input.integration);
-  return (relationships * w.relationships + integration * (w.sharedMinutes + w.integration) * 0.85 + hierarchy * w.hierarchy + mean(input.morale) * w.morale + input.familiarity * w.tacticalFamiliarity) / 100;
+  const p = chemistryParts(input);
+  return (p.relationships * w.relationships + p.integration * (w.sharedMinutes + w.integration) * 0.85 + p.hierarchy * w.hierarchy + p.morale * w.morale + p.familiarity * w.tacticalFamiliarity) / 100;
 }
 
 export function nextChemistry(current: number, target: number): number {

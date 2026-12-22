@@ -2,7 +2,7 @@ import { abilityActive, matchXp } from './manager.ts';
 import { ABILITIES, chemistryConfig, injuryConfig, matchConfig, suspensionConfig, type Attribute, type Formation, type Mentality, type PlayingStyle } from '@fm/config';
 import { FORMATION_SLOTS } from '@fm/config';
 import {
-  chemistryTarget, fitnessFactor, nextChemistry, nextForm, nextMorale, overallAt, round, selectLineup, shiftMentality, simulateMatch,
+  chemistryTarget, type ChemistryInput, fitnessFactor, nextChemistry, nextForm, nextMorale, overallAt, round, selectLineup, shiftMentality, simulateMatch,
   type Instructions, type MatchPlayer, type MatchResult, type MatchRow, type MatchTeam, type PlayerLine, type Tactic,
 } from '@fm/engine';
 import { ageOn } from '../calendar-age.ts';
@@ -253,14 +253,22 @@ function afterMatch(sim: SimulationContext, clubId: number, outcome: 'win' | 'dr
     if (played) familiarity = f.value;
     store.touch('tactic_familiarity', f);
   }
-  const states = squad.map((c) => store.state.get(c.playerId)!);
   const previous = row.chemistry;
-  row.chemistry = nextChemistry(row.chemistry, chemistryTarget({
-    relationshipSum: sim.relationshipSum.get(clubId) ?? 0, squadSize: squad.length, integration: states.map((s) => s.integration), morale: states.map((s) => s.morale), familiarity,
-    leadership: squad.filter((c) => c.squadRole === 'team_leader' || c.squadRole === 'leader').map((c) => store.attributes.get(c.playerId)!.leadership),
-  }));
+  row.chemistry = nextChemistry(row.chemistry, chemistryTarget(chemistryInput(sim, clubId, familiarity)));
   if (clubId === sim.userClubId && sim.effects.chemistryRate > 0) row.chemistry = round(Math.min(100, Math.max(0, previous + (row.chemistry - previous) * (1 + sim.effects.chemistryRate))), 1);
   store.touch('club_tactic', row);
+}
+
+/** Eingabe der Teamchemie. Führungsspieler und Kapitän bilden die Hierarchie. */
+export function chemistryInput(sim: SimulationContext, clubId: number, familiarity: number): ChemistryInput {
+  const { store } = sim;
+  const squad = store.squad.get(clubId)!;
+  const captainId = store.club.get(clubId)!.captainId;
+  const leaders = squad.filter((c) => c.squadRole === 'team_leader' || c.squadRole === 'leader' || c.playerId === captainId);
+  return {
+    relationshipSum: sim.relationshipSum.get(clubId) ?? 0, squadSize: squad.length, integration: squad.map((c) => store.state.get(c.playerId)!.integration), morale: squad.map((c) => store.state.get(c.playerId)!.morale), familiarity,
+    leadership: leaders.map((c) => store.attributes.get(c.playerId)!.leadership),
+  };
 }
 
 /**

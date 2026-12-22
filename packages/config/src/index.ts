@@ -10,6 +10,7 @@ import { nationConfig } from './nations.ts';
 import { playerConfig } from './player.ts';
 import { scoutingConfig } from './scouting.ts';
 import { squadPlanningConfig } from './squad-planning.ts';
+import { trainingConfig } from './training.ts';
 import { aiMarketConfig, negotiationConfig } from './transfers.ts';
 import { worldConfig } from './world.ts';
 
@@ -37,6 +38,7 @@ export const gameBalanceConfig = {
   negotiation: negotiationConfig,
   aiMarket: aiMarketConfig,
   scouting: scoutingConfig,
+  training: trainingConfig,
 } as const;
 
 export type GameBalanceConfig = typeof gameBalanceConfig;
@@ -52,5 +54,6 @@ export * from './nations.ts';
 export * from './player.ts';
 export * from './scouting.ts';
 export * from './squad-planning.ts';
+export * from './training.ts';
 export * from './transfers.ts';
 export * from './world.ts';

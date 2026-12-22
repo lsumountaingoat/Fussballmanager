@@ -24,6 +24,8 @@ export interface ProgressInput {
   readonly professionalism: number;
   /** Persönlicher Saisonfaktor: manche Jahre laufen besser als andere. */
   readonly seasonFactor: number;
+  /** Zuschlag auf positive Veränderungen je Attribut (Trainingsplan, Einzeltraining). Negativ bremst. Fehlt ein Attribut, gilt 0. */
+  readonly boosts?: Partial<Record<Attribute, number>>;
 }
 
 export const trainingQuality = (trainingCentre: number, coachingStaff: number): number =>
@@ -47,7 +49,8 @@ export function monthlyProgress(input: ProgressInput): { attributes: Record<Attr
     const foreign = group === 'goalkeeping' && input.position !== 'TW';
     if (foreign) { next[attribute] = value; return; }
     const change = seasonalChange({ age, group, value, limit: input.limits[i]!, training: input.training, playingTimeShare: input.playingTimeShare, morale, professionalism });
-    const rate = change >= 0 ? input.developmentRate * input.seasonFactor : input.declineRate / input.seasonFactor;
+    const boost = change > 0 ? 1 + (input.boosts?.[attribute] ?? 0) : 1;
+    const rate = change >= 0 ? (input.developmentRate * input.seasonFactor) * boost : input.declineRate / input.seasonFactor;
     const result = round(clamp(value + (change * rate) / cfg.stepsPerSeason, 1, 100), 3);
     next[attribute] = result;
     if (result !== value) changed = true;
