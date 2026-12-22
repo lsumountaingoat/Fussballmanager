@@ -238,7 +238,7 @@ Die Reservevereine liegen 1.5 bis 2.5 Punkte über dem Ziel, erlaubt sind 3.
 | Wirtschaftswerte: TV-Gelder, Sponsoring, Preisgelder, Gehälter. Die Specs nennen nur Arten, keine Beträge. Löhne und Startkonten haben seit Etappe 2 vorläufige Werte. | Etappe 5 |
 | Ereigniswahrscheinlichkeiten. Die Specs nennen nur Typen und grobe Häufigkeit. | Etappe 7 |
 | Alter: Die Profis sind im Schnitt 25 Jahre alt, in der Startwelt 27. Ohne Ablösen und Gehälter bevorzugt die KI junge Spieler. | Etappe 5 |
-| Steigt der Verein des Spielers in den Reservepool ab, fehlt noch das Vertragsende nach E-04. | Etappe 6 |
+| ~~Steigt der Verein des Spielers in den Reservepool ab, fehlt noch das Vertragsende nach E-04.~~ Erledigt in Etappe 6C, siehe unten. | Etappe 6 |
 | ~~Wirkung der Skillstufen ausser Taktik und Scouting.~~ Erledigt in Etappe 6A, siehe unten. | Etappe 6 |
 
 Ich lege dafür jeweils Startwerte fest, begründe sie hier und teste sie.
@@ -353,6 +353,26 @@ Ich lege dafür jeweils Startwerte fest, begründe sie hier und teste sie.
 **Auswirkung:** Der Standardplan ändert nichts am bisherigen Spiel. Spezialisieren hilft gezielt und kostet an anderer Stelle.
 
 **Testergebnis:** T-101 bis T-108 grün. Langzeitlauf `npm run simulate -- 30 7` und `-- 30 11` ohne Warnungen.
+
+## Etappe 6C: Vorstand, Arbeitslosigkeit, Kurse, KI-Trainer (6.6 bis 6.8)
+
+**Ursprünglich:** Der Vorstand hatte nur Saisonziele ohne Folgen. Ein Trainer verlor nie seine Stelle, der Spieler hatte immer einen Verein, und die KI-Trainer blieben für immer im Amt. Steigt der Verein des Spielers in den Reservepool ab, endete der Vertrag nicht (E-04).
+
+**Problem:** Die Karriere muss auch ohne Verein weitergehen (Master 34, Bible 10 und 19.4). Eine Entlassung muss nachvollziehbar sein und darf nicht schon nach einer schlechten Phase fallen.
+
+**Neu (alle Werte in `packages/config/src/board.ts`):**
+- Vorstand: Jede Woche (Montag) bewegt sich das Vertrauen von Vorstand und Fans um 22 % bzw. 30 % der Differenz zum Zielwert (höchstens 3 bzw. 4 Punkte). Der Zielwert setzt sich aus Tabellenplatz gegen das Saisonziel (mit Anlaufzeit über 10 Spiele), Form der letzten 5 Spiele gegen die erwartete Punktzahl, Fans, Finanzlage und dem Skill «Vertrauen» zusammen. Die Ansicht «Vorstand» zeigt Ziele, Vertrauen, jeden Einfluss mit Vorzeichen und die Gründe in Worten.
+- Warnung unter 36 (Nachricht), Entlassung unter 20 (der Skill «Geduld des Vorstands» senkt die Schwelle), frühestens nach 8 Spielen der Amtszeit. Eine schlechte Phase bewegt das Vertrauen nur um wenige Punkte pro Woche, die Entlassung braucht also mehrere schlechte Wochen. Die Entlassungsnachricht nennt Tabellenplatz, Form, Fans und Finanzen.
+- Saisonende: erreichte Ziele heben, verfehlte senken das Vertrauen (nach Wichtigkeit), 60 % davon nehmen wir in die neue Saison mit, Abstieg kostet 14 Punkte. Neuer Trainer startet mit 55.
+- Reservepool (E-04): Der Vertrag endet (`relegated_out`), der Spieler ist ohne Verein und bekommt sicher ein Angebot aus der untersten Liga (gibt es keine freie Stelle, wird dort eine frei).
+- Ohne Verein: Spielzeit läuft weiter, Stopp bei Entlassung und bei jedem neuen Angebot. XP, Level, Reputation und Skills bleiben. Angebote kommen wöchentlich, abhängig von Eignung (Reputation, Level, Skillstufen) gegen die Anforderung des Vereins, von offenen Stellen und von der Saisonphase (im Sommer mehr). Kleine Vereine lehnen Überqualifizierte mit 60 % ab. Bis 3 Bewerbungen gleichzeitig, Antwort nach 3 bis 7 Tagen, Angebote gelten 14 Tage. Annehmen, ablehnen oder warten ist jederzeit möglich, auch während der Saison.
+- Kurse (`educationConfig`): sechs Bereiche, vier Stufen (1, 2, 4, 8 Wochen, Kosten 1500 bis 20 000, XP 20 bis 360, Mindestlevel 1, 2, 4, 7). Nur ohne Verein, einer zur Zeit, bezahlt aus dem Ersparten (Lohn im Verein füllt es zu 50 %). Wiederholung bringt die Hälfte weniger, mindestens 10 %, mindestens 30 Tage Abstand, höchstens 600 Kurs-XP pro Saison.
+- KI-Trainer: Die Entlassungsregel gilt für alle Ligavereine gleich (ohne Spieler-Skills). Freie Stellen besetzt die KI innerhalb von 10 bis 20 Tagen mit dem passendsten arbeitslosen Trainer.
+- `userClubId` ist nun veränderbar (0 = ohne Verein). Tabellen `manager_education`, `job_offer`.
+
+**Auswirkung:** Pro Saison verlieren rund 6 bis 15 % der Ligavereine ihren Trainer (13 bis 36 von 232), kaum eine Stelle bleibt offen. Die Zahl der arbeitslosen KI-Trainer steigt in den ersten Saisons auf rund 60 und bleibt dann stabil. Ohne Verein ist nur ein Teil der Oberfläche sichtbar (Inbox, Stellen und Weiterbildung, Skilltree).
+
+**Testergebnis:** T-109 bis T-117 grün. Warnungen T-118 (Entlassungsquote 3 bis 20 %) und T-119 (offene Stellen, arbeitslose Trainer) im Langzeitlauf.
 
 ## Quellen
 

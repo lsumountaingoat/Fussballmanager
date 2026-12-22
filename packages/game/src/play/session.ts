@@ -13,6 +13,9 @@ import { loanInfo, type LoanInfo } from './loans.ts';
 import { borrowPlayer, lendPlayer } from '../simulation/loans.ts';
 import { unlockSkill, useAbility } from '../simulation/manager.ts';
 import { skillView, type SkillView } from './skills.ts';
+import { boardView, jobsView, type BoardView, type JobsView } from './career-views.ts';
+import { acceptOffer, apply, declineOffer, withdrawApplication } from '../simulation/jobs.ts';
+import { cancelCourse, startCourse } from '../simulation/education.ts';
 import { cancelCamp, runMeasure, scheduleCamp, setIndividualFocus, setSession, type MeasureKind } from '../simulation/training.ts';
 import { campProblem, chemistryView, trainingView, type ChemistryView, type TrainingView } from './training.ts';
 import type { AbilityKey, SkillCategory } from '@fm/config';
@@ -20,7 +23,7 @@ import { checkRenewal, renewContract, renewalView, type RenewalResult, type Rene
 import { checkTerms, financeView, marketSearch, offerViews, scoutingView, transferInfo, type FinanceView, type MarketFilter, type MarketRow, type OfferView, type ScoutingView, type TermsCheck, type TransferInfo } from './market.ts';
 import type { Simulator } from '../simulation/simulator.ts';
 import { changeTactic, PlayError, setCaptain, setLineup, useAutomaticLineup, type TacticChange } from './commands.ts';
-import { averageMorale, leaguePosition, lineupView, LiveGame, nextUserMatch, playerName, previewMatch, reportOf, userMatchToday, type LiveView, type MatchPreview, type ReportView } from './matchday.ts';
+import { clubTag, type ClubTag, averageMorale, leaguePosition, lineupView, LiveGame, nextUserMatch, playerName, previewMatch, reportOf, userMatchToday, type LiveView, type MatchPreview, type ReportView } from './matchday.ts';
 import {
   calendarView, clubScreen, competitionScreen, dashboardView, inboxMessages, playerProfile, postMessage, squadView, tacticsScreen,
   type CompetitionScreen, type DashboardView, type MessageView, type PlayerProfile, type SquadRow, type TacticsScreen,
@@ -31,7 +34,9 @@ export type Stop =
   | { readonly type: 'match'; readonly matchId: number }
   | { readonly type: 'injury'; readonly playerId: number; readonly name: string; readonly days: number }
   | { readonly type: 'season'; readonly season: number }
-  | { readonly type: 'offer'; readonly offerId: number; readonly playerName: string; readonly needs: string };
+  | { readonly type: 'offer'; readonly offerId: number; readonly playerName: string; readonly needs: string }
+  | { readonly type: 'job'; readonly offerId: number; readonly clubName: string }
+  | { readonly type: 'sacked' };
 
 export interface AdvanceResult {
   readonly date: string;
@@ -53,10 +58,13 @@ export class GameSession {
   #coach = true;
   /** Angebote, bei denen der Mensch schon darauf hingewiesen wurde, dass er am Zug ist. */
   readonly #notified = new Set<string>();
+  readonly #notifiedJobs = new Set<number>();
+  #hadClub: boolean;
   #before: { table: ReturnType<typeof leaguePosition>; morale: number } | null = null;
 
   constructor(save: LoadedSave, db: SqlDriver) {
     this.simulator = simulatorFor(save);
+    this.#hadClub = this.simulator.context.userClubId !== 0;
     this.#db = db;
     this.#managerId = save.managerId;
     // Spielpläne und Auslosung gibt es erst ab dem ersten Tag. Die Vorschau braucht sie vorher.
@@ -173,6 +181,23 @@ export class GameSession {
   cancelScout(assignmentId: number): ScoutingView { cancelAssignment(this.sim, assignmentId); return this.#saved(this.scouting()); }
   shortlist(playerId: number, priority: number | null, note = ''): ScoutingView { setShortlist(this.sim, this.#managerId, playerId, priority, note); return this.#saved(this.scouting()); }
 
+  /** Kopfzeile der Oberfläche: funktioniert mit und ohne Verein. */
+  status(): { readonly hasClub: boolean; readonly date: string; readonly club: ClubTag | null; readonly manager: string; readonly unread: number; readonly matchToday: boolean } {
+    const manager = this.sim.store.world.manager.find((m) => m.managerId === this.#managerId)!;
+    return {
+      hasClub: this.hasClub, date: this.date, club: this.hasClub ? clubTag(this.sim, this.sim.userClubId) : null, manager: `${manager.firstName} ${manager.lastName}`,
+      unread: this.sim.store.world.inbox_message.filter((m) => m.readOn === null).length, matchToday: this.hasClub && userMatchToday(this.sim) !== null,
+    };
+  }
+  board(): BoardView | null { return boardView(this.sim); }
+  jobs(): JobsView | null { return jobsView(this.sim); }
+  apply(clubId: number): JobsView { this.#requireNoLiveMatch(); apply(this.sim, clubId); return this.#saved(this.jobs()!); }
+  withdrawApplication(offerId: number): JobsView { withdrawApplication(this.sim, offerId); return this.#saved(this.jobs()!); }
+  declineJob(offerId: number): JobsView { declineOffer(this.sim, offerId); return this.#saved(this.jobs()!); }
+  acceptJob(offerId: number): JobsView { acceptOffer(this.sim, offerId); this.#hadClub = true; return this.#saved(this.jobs()!); }
+  startCourse(category: string, kind: string): JobsView { startCourse(this.sim, category, kind); return this.#saved(this.jobs()!); }
+  cancelCourse(): JobsView { cancelCourse(this.sim); return this.#saved(this.jobs()!); }
+
   #saved<T>(view: T): T { this.#persist(); return view; }
 
   markRead(ids: readonly number[] | 'all'): MessageView[] {
@@ -210,7 +235,17 @@ export class GameSession {
 
   #afterDay(day: string, seasonEnded: boolean): Stop | null {
     const sim = this.sim;
-    if (!this.hasClub) return seasonEnded ? { type: 'season', season: sim.seasonId } : null;
+    if (!this.hasClub) {
+      if (seasonEnded) { this.#hadClub = false; return { type: 'season', season: sim.seasonId }; }
+      if (this.#hadClub) { this.#hadClub = false; return { type: 'sacked' }; }
+      for (const o of sim.store.world.job_offer) {
+        if (o.status !== 'open' || this.#notifiedJobs.has(o.jobOfferId)) continue;
+        this.#notifiedJobs.add(o.jobOfferId);
+        return { type: 'job', offerId: o.jobOfferId, clubName: sim.store.club.get(o.clubId)!.name };
+      }
+      return null;
+    }
+    this.#hadClub = true;
     let stop: Stop | null = null;
     const squad = sim.store.squad.get(sim.userClubId) ?? [];
     const key = new Set([...squad].sort((a, b) => sim.store.state.get(b.playerId)!.overall - sim.store.state.get(a.playerId)!.overall || a.playerId - b.playerId).slice(0, 14).map((c) => c.playerId));

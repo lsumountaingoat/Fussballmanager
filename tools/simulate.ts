@@ -65,6 +65,15 @@ for (let i = 0; i < seasons; i++) {
   marketLog.push(`   Markt: ${bought} Käufe (Σ ${(fees / 1e6).toFixed(0)} Mio.), ${moves.get('pre_contract') ?? 0} Vorverträge, ${moves.get('free') ?? 0} ablösefrei, ${moves.get('contract_termination') ?? 0} Entlassungen, ${moves.get('loan') ?? 0} Leihen; Rettungen ${rescues}; Kader ${Math.min(...squadSizes)}–${Math.max(...squadSizes)}; Finanzlage ${[...statuses].map(([k, v]) => `${k} ${v}`).join(', ')}`);
   if (i >= 1 && bought < 20) warn(`T-86 ${year}: nur ${bought} Käufe auf dem Transfermarkt`);
   if (i >= 1 && (moves.get('loan') ?? 0) < 10) warn(`T-95 ${year}: nur ${moves.get('loan') ?? 0} Leihen`);
+  const leagueClubs = world.club.filter((c) => c.leagueId !== null).length;
+  const sacked = world.manager_tenure.filter((t) => t.endReason === 'sacked' && t.endDate !== null && t.endDate > `${year}-06-30`.replace(String(year), String(year - 1)) && t.endDate <= `${year + 1}-06-30`).length;
+  const vacant = world.club.filter((c) => c.leagueId !== null && !world.manager_tenure.some((t) => t.clubId === c.clubId && t.endDate === null)).length;
+  const jobless = world.manager.filter((m) => m.isUser !== 1 && m.careerStatus === 'unemployed').length;
+  marketLog.push(`   Trainer: ${sacked} Entlassungen von ${leagueClubs} Vereinen, ${vacant} Stellen offen, ${jobless} arbeitslose Trainer`);
+  if (i >= 1 && sacked > leagueClubs * 0.2) warn(`T-118 ${year}: ${sacked} Trainerentlassungen bei ${leagueClubs} Vereinen`);
+  if (i >= 1 && sacked < leagueClubs * 0.03) warn(`T-118 ${year}: nur ${sacked} Trainerentlassungen bei ${leagueClubs} Vereinen`);
+  if (i >= 1 && vacant > 8) warn(`T-119 ${year}: ${vacant} Stellen sind offen`);
+  if (i >= 1 && jobless < 5) warn(`T-119 ${year}: nur ${jobless} arbeitslose Trainer im Markt`);
   if (rescues > world.club.length * 0.06) warn(`T-87 ${year}: ${rescues} Vereine mussten gerettet werden`);
   if (i >= 5 && (statuses.get('veryStable') ?? 0) < world.club.length * 0.1) warn(`T-88 ${year}: kaum Vereine mit sehr stabilen Finanzen`);
   rescueHistory.push(rescues);

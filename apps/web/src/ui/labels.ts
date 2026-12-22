@@ -113,3 +113,14 @@ export const MEASURE_NAME: Record<string, { name: string; text: string }> = {
 };
 export const ACTIVITY_NAME: Record<string, string> = { training_camp: 'Trainingslager', joint_training: 'Gemeinsames Training', team_event: 'Teamevent', conflict_talk: 'Konfliktgespräch', captain_change: 'Kapitänswechsel', integration: 'Integration' };
 export const CHEMISTRY_PART: Record<string, string> = { relationships: 'Beziehungen', integration: 'Integration und gemeinsame Spielzeit', hierarchy: 'Hierarchie', morale: 'Moral', familiarity: 'Eingespieltheit' };
+
+export const COURSE_KIND: Record<string, { name: string; text: string }> = {
+  basic: { name: 'Grundlagen', text: 'eine Woche' }, seminar: { name: 'Fachseminar', text: 'zwei Wochen' }, intensive: { name: 'Intensivkurs', text: 'vier Wochen' }, expert: { name: 'Expertenlehrgang', text: 'acht Wochen' },
+};
+export const FIT: Record<string, { label: string; tone: 'good' | 'warn' | 'bad' | 'info' | 'quiet' }> = {
+  tooLow: { label: 'zu hoch gegriffen', tone: 'bad' }, fits: { label: 'passt', tone: 'info' }, strong: { label: 'starker Kandidat', tone: 'good' }, overqualified: { label: 'zu erfahren für den Verein', tone: 'warn' },
+};
+export const OFFER_ORIGIN: Record<string, string> = { application: 'Antwort auf deine Bewerbung', club: 'Der Verein hat sich bei dir gemeldet' };
+export const RISK: Record<string, { label: string; tone: 'good' | 'warn' | 'bad' }> = {
+  safe: { label: 'Der Vorstand ist zufrieden.', tone: 'good' }, watched: { label: 'Der Vorstand beobachtet dich genau.', tone: 'warn' }, danger: { label: 'Deine Stelle ist gefährdet.', tone: 'bad' },
+};

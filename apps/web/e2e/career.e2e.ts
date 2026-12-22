@@ -134,6 +134,13 @@ async function journey(context: BrowserContext, mode: 'persistent' | 'snapshot',
   const unlock = page.getByRole('button', { name: /freischalten/ }).and(page.locator(':not([disabled])')).first();
   if (await unlock.count() > 0) { await unlock.click(); await page.getByText('frei', { exact: true }).first().waitFor(); }
   await shot(page, `${label}-4-skilltree`);
+  // Vorstand: Ziele, Vertrauen und Gründe.
+  await section(page, 'Verein');
+  await page.getByRole('button', { name: 'Vorstand', exact: true }).click();
+  await page.getByRole('heading', { name: 'Vorstand', exact: true }).waitFor();
+  await page.getByText('Vertrauen des Vorstands').waitFor();
+  await noOverflow(page, `${label} Vorstand`);
+  await shot(page, `${label}-4-vorstand`);
   // Training und Teamchemie.
   await section(page, 'Verein');
   await page.getByRole('button', { name: 'Training', exact: true }).click();

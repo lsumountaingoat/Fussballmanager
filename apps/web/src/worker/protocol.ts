@@ -1,7 +1,7 @@
 import type {
   AdvanceResult, CareerOptions, CareerView, ClubScreen, CompetitionScreen, ContractTerms, DashboardView, FinanceView, LoanInfo, RenewalResult, RenewalView, LiveView, MarketFilter, MarketRow, MatchPreview, MessageView, OfferView, PlayerProfile, ReportView, ScoutingCriteria, ScoutingView, SquadRow, TacticChange, TacticsScreen, TermsCheck, TransferInfo, calendarView,
 } from '@fm/game';
-import type { ChemistryView, MeasureKind, SkillView, TrainingView } from '@fm/game';
+import type { BoardView, ClubTag, JobsView, ChemistryView, MeasureKind, SkillView, TrainingView } from '@fm/game';
 import type { AbilityKey, SkillCategory } from '@fm/config';
 
 /**
@@ -74,6 +74,15 @@ export interface GameApi {
   renew(playerId: number, terms: ContractTerms): RenewalResult;
   finance(): FinanceView;
   scouting(): ScoutingView;
+  status(): { readonly hasClub: boolean; readonly date: string; readonly club: ClubTag | null; readonly manager: string; readonly unread: number; readonly matchToday: boolean };
+  board(): BoardView | null;
+  jobs(): JobsView | null;
+  apply(clubId: number): JobsView;
+  withdrawApplication(offerId: number): JobsView;
+  declineJob(offerId: number): JobsView;
+  acceptJob(offerId: number): JobsView;
+  startCourse(category: string, kind: string): JobsView;
+  cancelCourse(): JobsView;
   skills(): SkillView;
   training(): TrainingView;
   chemistry(): ChemistryView;

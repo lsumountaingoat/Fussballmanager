@@ -1,6 +1,6 @@
 import sqlite3InitModule, { type Sqlite3Static } from '@sqlite.org/sqlite-wasm';
 import { readRows, SaveTooNewError, type Migration, type SqlDriver } from '@fm/db';
-import { CareerInputError, careerView, createSave, GameSession, loadSave, LoanError, ManagerError, PlayError, TrainingError, ScoutingError, TransferError, type LoadedSave } from '@fm/game';
+import { CareerInputError, EducationError, JobError, careerView, createSave, GameSession, loadSave, LoanError, ManagerError, PlayError, TrainingError, ScoutingError, TransferError, type LoadedSave } from '@fm/game';
 import { UserFacingError, type GameApi, type Request, type Response, type SaveSummary, type StartInfo } from './protocol.ts';
 import { createMemoryStore, createPersistentStore, createSnapshotStore, type SaveStore } from './stores.ts';
 
@@ -198,6 +198,15 @@ const api: { [M in keyof GameApi]: (...args: Parameters<GameApi[M]>) => Promise<
   renew: (id, terms) => change((s) => s.renew(id, terms)),
   async finance() { return session().finance(); },
   async scouting() { return session().scouting(); },
+  async status() { return session().status(); },
+  async board() { return session().board(); },
+  async jobs() { return session().jobs(); },
+  apply: (id) => change((s) => s.apply(id)),
+  withdrawApplication: (id) => change((s) => s.withdrawApplication(id)),
+  declineJob: (id) => change((s) => s.declineJob(id)),
+  acceptJob: (id) => change((s) => s.acceptJob(id)),
+  startCourse: (c, k) => change((s) => s.startCourse(c, k)),
+  cancelCourse: () => change((s) => s.cancelCourse()),
   async skills() { return session().skills(); },
   async training() { return session().training(); },
   async chemistry() { return session().chemistry(); },
@@ -287,7 +296,7 @@ addEventListener('message', (event: MessageEvent<Request>) => {
       const result = await (api[method] as (...a: unknown[]) => Promise<unknown>)(...args);
       send({ id, ok: true, result });
     } catch (error) {
-      const expected = error instanceof UserFacingError || error instanceof CareerInputError || error instanceof PlayError || error instanceof TransferError || error instanceof ScoutingError || error instanceof LoanError || error instanceof ManagerError || error instanceof TrainingError || error instanceof SaveTooNewError;
+      const expected = error instanceof UserFacingError || error instanceof CareerInputError || error instanceof PlayError || error instanceof TransferError || error instanceof ScoutingError || error instanceof LoanError || error instanceof ManagerError || error instanceof TrainingError || error instanceof JobError || error instanceof EducationError || error instanceof SaveTooNewError;
       if (!expected) console.error(error);
       send({ id, ok: false, message: error instanceof Error ? error.message : String(error), expected });
     }

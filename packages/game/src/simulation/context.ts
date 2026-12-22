@@ -7,7 +7,10 @@ export class SimulationContext {
   readonly store: WorldStore;
   readonly seed: string;
   /** Verein, dessen Spiele mit allen Details gespeichert werden. 0 = keiner. */
-  readonly userClubId: number;
+  #userClubId: number;
+  /** Verein des Spielers, 0 = ohne Verein. Wechselt nur über `assignUserClub`. */
+  get userClubId(): number { return this.#userClubId; }
+  assignUserClub(clubId: number): void { this.#userClubId = clubId; }
   /** Dieser Tag ist noch nicht gespielt. */
   date: string;
 
@@ -33,7 +36,7 @@ export class SimulationContext {
     this.store = store;
     this.seed = seed;
     this.date = date;
-    this.userClubId = userClubId;
+    this.#userClubId = userClubId;
     this.reindex();
   }
 

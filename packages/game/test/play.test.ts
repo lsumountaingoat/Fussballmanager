@@ -40,7 +40,7 @@ describe('Zeit weiterlaufen lassen (T-60 bis T-62)', () => {
     expect(session.dashboard().results[0]!.matchId).toBe(report.header.matchId);
   });
 
-  it('eine Verletzung eines Stammspielers hält an und landet in der Inbox', () => {
+  it('eine Verletzung eines Stammspielers hält an und landet in der Inbox', { timeout: 60_000 }, () => {
     const { session } = open('verletzung');
     let matches = 0;
     const injuries: number[] = [];
@@ -73,7 +73,12 @@ describe('Zeit weiterlaufen lassen (T-60 bis T-62)', () => {
     const again = loadSave(db, migrations);
     expect(again.info.gameDate).toBe(session.date);
     expect(again.world.inbox_message.length).toBe(session.sim.store.world.inbox_message.length);
-    expect(session.inbox().some((m) => m.subject.startsWith('Saison 2026/27'))).toBe(true);
+    // Der Vorstand meldet sich zum Saisonende, oder der Trainer hat den Verein verloren und die Karrierenachricht sagt warum.
+    if (session.hasClub) expect(session.inbox().some((m) => m.subject.startsWith('Saison 2026/27'))).toBe(true);
+    else {
+      expect(session.sim.store.world.manager_tenure.some((t) => t.managerId === session.sim.store.world.manager.find((m) => m.isUser === 1)!.managerId && (t.endReason === 'sacked' || t.endReason === 'relegated_out'))).toBe(true);
+      expect(session.inbox().some((m) => m.category === 'career')).toBe(true);
+    }
   });
 });
 

@@ -9,6 +9,7 @@ import { addDays, monthsBetween, type SimulationContext } from './context.ts';
 import { activatePreContracts, trimSquad } from './transfers.ts';
 import { endLoans } from './loans.ts';
 import { reviewManagerSeason } from './manager.ts';
+import { closeBoardSeason, openBoardSeason } from './board.ts';
 import { closeSeasonFinance, openSeasonFinance } from './finance.ts';
 import { postMessage } from './messages.ts';
 import { planningClub, poolPlayer, refreshRoles, signPlayer } from './squads.ts';
@@ -28,6 +29,7 @@ export function closeSeason(sim: SimulationContext): void {
   sim.step('movement', () => moveClubs(sim, outcomes));
   sim.step('reputation', () => updateReputation(sim, outcomes));
   sim.step('manager', () => reviewManagerSeason(sim, outcomes));
+  sim.step('board', () => closeBoardSeason(sim));
   sim.step('development', () => storeDevelopment(sim));
   sim.step('retirement', () => retirePlayers(sim));
 }
@@ -251,6 +253,7 @@ export function openSeason(sim: SimulationContext): void {
   sim.step('values', () => updateValues(sim));
   sim.step('finance-open', () => openSeasonFinance(sim));
   sim.step('new-objectives', () => setObjectives(sim));
+  sim.step('board-open', () => openBoardSeason(sim));
   store.reindex();
   sim.reindex();
 }

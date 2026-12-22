@@ -43,6 +43,7 @@ export const gameBalanceConfig = {
 
 export type GameBalanceConfig = typeof gameBalanceConfig;
 
+export * from './board.ts';
 export * from './competition.ts';
 export * from './development.ts';
 export * from './finance.ts';

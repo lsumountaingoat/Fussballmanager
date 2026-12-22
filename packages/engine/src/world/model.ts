@@ -42,6 +42,8 @@ export interface FinalStandingRow { competitionSeasonId: number; clubId: number;
 export interface ManagerSkillRow { managerId: number; category: string; stage: number; unlockedOn: string }
 export interface TrainingSessionRow { clubId: number; weekday: number; focus: string; intensity: string }
 export interface PlayerTrainingFocusRow { playerId: number; focus: string; since: string; progress: number }
+export interface ManagerEducationRow { educationId: number; managerId: number; courseKey: string; category: string; startDate: string; endDate: string; cost: number; xpGained: number; status: string }
+export interface JobOfferRow { jobOfferId: number; managerId: number; clubId: number; origin: string; weeklySalary: number; createdOn: string; expiresOn: string; status: string }
 export interface TeamActivityRow { activityId: number; clubId: number; type: string; startDate: string; endDate: string; cost: number; effects: string | null; status: string }
 export interface AbilityUseRow { managerId: number; ability: string; usedOn: string; matchId: number | null }
 export interface XpEntryRow { sourceKey: string; managerId: number; gameDate: string; category: string | null; amount: number }
@@ -119,6 +121,8 @@ export interface WorldTables {
   manager_ability_use: AbilityUseRow[];
   player_training_focus: PlayerTrainingFocusRow[];
   team_activity: TeamActivityRow[];
+  manager_education: ManagerEducationRow[];
+  job_offer: JobOfferRow[];
   club_tactic: TacticRow[];
   tactic_familiarity: FamiliarityRow[];
   training_session: TrainingSessionRow[];
@@ -147,7 +151,7 @@ export interface WorldTables {
 export const WORLD_TABLES = [
   'country', 'region', 'season', 'country_coefficient', 'league', 'club', 'stadium', 'club_facility', 'club_ai_profile', 'club_rivalry', 'club_season', 'club_objective', 'club_honour', 'club_finance', 'finance_entry',
   'player', 'player_secondary_position', 'market_youth', 'player_attributes', 'player_potential', 'player_state', 'player_trait', 'player_career_goal', 'player_relationship', 'player_career_event', 'contract', 'loan', 'transfer_offer',
-  'staff', 'scout_profile', 'scouting_assignment', 'scouting_report', 'manager', 'shortlist_entry', 'manager_tenure', 'manager_xp_entry', 'manager_skill', 'manager_ability_use', 'player_training_focus', 'team_activity', 'club_tactic', 'tactic_familiarity', 'training_session', 'lineup_slot', 'inbox_message', 'competition', 'competition_season', 'competition_entry', 'final_standing',
+  'staff', 'scout_profile', 'scouting_assignment', 'scouting_report', 'manager', 'shortlist_entry', 'manager_tenure', 'manager_xp_entry', 'manager_skill', 'manager_ability_use', 'player_training_focus', 'team_activity', 'manager_education', 'job_offer', 'club_tactic', 'tactic_familiarity', 'training_session', 'lineup_slot', 'inbox_message', 'competition', 'competition_season', 'competition_entry', 'final_standing',
   'competition_stage', 'stage_club', 'knockout_tie', 'match', 'match_event', 'match_stats', 'player_match_stats', 'player_injury', 'player_suspension', 'player_season_stats', 'player_development', 'transfer', 'processed_step', 'id_sequence',
 ] as const satisfies readonly (keyof WorldTables)[];
 

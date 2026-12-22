@@ -124,6 +124,12 @@ function strengthRank(world: WorldTables, clubId: number, states: ReadonlyMap<nu
   return { rank: 1 + peers.filter((id) => value(id) > own).length, of: peers.length };
 }
 
+/** Ohne Verein zeigt die Ansicht den letzten Verein des Managers. */
+function lastClubOf(world: WorldTables, managerId: number): number {
+  const ended = world.manager_tenure.filter((t) => t.managerId === managerId && t.endDate !== null).sort((a, b) => (a.endDate! < b.endDate! ? 1 : -1));
+  return ended[0]?.clubId ?? world.club[0]!.clubId;
+}
+
 export function careerView(career: Career, gameDate: string): CareerView {
   const { world, managerId, clubId } = career;
   const manager = world.manager.find((m) => m.managerId === managerId)!;
@@ -138,7 +144,7 @@ export function careerView(career: Career, gameDate: string): CareerView {
       name: `${manager.firstName} ${manager.lastName}`, age: ageOn(manager.dateOfBirth, gameDate), nation: country.get(manager.nationalityId)!.name, profile: manager.startProfile!, reputation: Math.round(manager.reputation),
       ...managerLevel(manager.totalXp),
     },
-    club: clubView(world, clubId, gameDate),
+    club: clubView(world, clubId || lastClubOf(world, managerId), gameDate),
     world: { clubs: world.club.length, players: visible.length, freeAgents: visible.filter((p) => p.careerStatus === 'free_agent').length, newYouth: newcomers.size },
     marketYouth: world.player.filter((p) => newcomers.has(p.playerId) && p.careerStatus === 'free_agent').map((p) => {
       const nation = country.get(p.nationalityId)!;

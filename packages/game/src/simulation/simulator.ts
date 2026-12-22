@@ -1,4 +1,7 @@
 import { processCamps, trainingWeek } from './training.ts';
+import { boardWeek } from './board.ts';
+import { jobsDay } from './jobs.ts';
+import { processCourses, savings } from './education.ts';
 import type { SqlDriver } from '@fm/db';
 import { deleteRows, insertRows, updateRows } from '@fm/db';
 import { WORLD_TABLES, type MatchRow, type WorldTables } from '@fm/engine';
@@ -50,6 +53,10 @@ export class Simulator {
     const matches = playMatches(sim);
     if (matches.length > 0) advanceCompetitions(sim, matches);
     matchDayFinance(sim, matches);
+    boardWeek(sim);
+    jobsDay(sim);
+    processCourses(sim);
+    savings(sim);
     processOffers(sim);
     aiMarket(sim);
     aiLoans(sim);

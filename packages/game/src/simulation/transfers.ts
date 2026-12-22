@@ -277,6 +277,11 @@ export function withdrawOffer(sim: SimulationContext, offerId: number): void {
   close(sim, offer, 'cancelled', 'Zurückgezogen.');
 }
 
+/** Alle offenen Angebote eines Vereins enden, etwa wenn sein Trainer geht. */
+export function closeOffersOf(sim: SimulationContext, clubId: number, note: string): void {
+  for (const o of sim.store.world.transfer_offer) if (OPEN.has(o.status) && (o.buyingClubId === clubId || o.sellingClubId === clubId)) close(sim, o, 'cancelled', note);
+}
+
 function findOffer(sim: SimulationContext, offerId: number): TransferOfferRow {
   const offer = sim.store.world.transfer_offer.find((o) => o.offerId === offerId);
   if (!offer) throw new TransferError('Dieses Angebot gibt es nicht mehr.');

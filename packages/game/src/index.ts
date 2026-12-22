@@ -27,3 +27,6 @@ export { skillView, type SkillView, type SkillStageView, type AbilityView } from
 export { ManagerError } from './simulation/manager.ts';
 export { TrainingError, type MeasureKind } from './simulation/training.ts';
 export { type TrainingView, type ChemistryView } from './play/training.ts';
+export { boardView, jobsView, type BoardView, type JobsView, type ObjectiveLine, type VacancyView, type OfferLine, type ApplicationLine } from './play/career-views.ts';
+export { JobError } from './simulation/jobs.ts';
+export { EducationError } from './simulation/education.ts';

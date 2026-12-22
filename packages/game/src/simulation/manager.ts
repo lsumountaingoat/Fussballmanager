@@ -8,17 +8,17 @@ export class ManagerError extends Error {}
 export const userManager = (sim: SimulationContext): ManagerRow | undefined => sim.store.world.manager.find((m) => m.isUser === 1);
 
 /** Vergibt XP für ein Ereignis, jedes Ereignis genau einmal (`key`). Gibt zurück, ob etwas vergeben wurde. */
-export function awardXp(sim: SimulationContext, key: string, amount: number): boolean {
-  const manager = userManager(sim);
+export function awardXp(sim: SimulationContext, key: string, amount: number, category: string | null = null): boolean {
   const xp = Math.round(amount);
-  if (!manager || sim.userClubId === 0 || xp <= 0) return false;
+  const manager = userManager(sim);
+  if (!manager || xp <= 0) return false;
   if (sim.store.world.manager_xp_entry.some((e) => e.sourceKey === key)) return false;
   const before = levelForXp(manager.totalXp);
-  sim.store.insert('manager_xp_entry', { sourceKey: key, managerId: manager.managerId, gameDate: sim.date, category: null, amount: xp });
+  sim.store.insert('manager_xp_entry', { sourceKey: key, managerId: manager.managerId, gameDate: sim.date, category, amount: xp });
   manager.totalXp += xp;
   sim.store.touch('manager', manager);
   const after = levelForXp(manager.totalXp);
-  if (after > before) postMessage(sim, { category: 'board', sender: 'Karriere', subject: `Level ${after} erreicht`, body: `Du hast jetzt ${pointsAvailable(manager.totalXp, sim.skillStages)} freie Skillpunkte. Setze sie im Skilltree ein (Verein, Manager).`, importance: 2 });
+  if (after > before) postMessage(sim, { category: 'career', sender: 'Karriere', subject: `Level ${after} erreicht`, body: `Du hast jetzt ${pointsAvailable(manager.totalXp, sim.skillStages)} freie Skillpunkte. Setze sie im Skilltree ein (Verein, Manager).`, importance: 2 });
   return true;
 }
 

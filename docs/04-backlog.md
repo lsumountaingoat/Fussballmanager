@@ -100,9 +100,9 @@ Die tägliche Speicherung ist fertig und in Node getestet. Im Browser läuft sie
 | 6.3 | ✅ Skilltree-Ansicht | Master 42 |
 | 6.4 | ✅ Trainingswoche, Einzeltraining, Trainingslager | Bible 8, UI 8 |
 | 6.5 | ✅ Vollständige Teamchemie, Beziehungen, Hierarchie, Massnahmen | Bible 7 |
-| 6.6 | Vorstand, Saisonziele, nachvollziehbare Entlassung | Bible 19.4 |
-| 6.7 | Arbeitslosigkeit, Bewerbungen, Jobangebote, sechs Kursbereiche | Bible 10 |
-| 6.8 | KI-Trainerwechsel | Master 34 |
+| 6.6 | ✅ Vorstand, Saisonziele, nachvollziehbare Entlassung | Bible 19.4 |
+| 6.7 | ✅ Arbeitslosigkeit, Bewerbungen, Jobangebote, sechs Kursbereiche | Bible 10 |
+| 6.8 | ✅ KI-Trainerwechsel | Master 34 |
 
 ## Etappe 7: Lebendige Welt
 

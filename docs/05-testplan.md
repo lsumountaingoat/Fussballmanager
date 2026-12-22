@@ -138,6 +138,15 @@ Die Zielwerte sind Startwerte. Änderungen werden in `01-entscheidungen.md` begr
 | T-106 | Kapitänswechsel wirkt auf Chemie und wird festgehalten | ja |
 | T-107 | Chemie-Ansicht: Bestandteile, Gewichte 100 %, Einfluss -5 bis +4 % | ja |
 | T-108 | Speichern und Laden mit Plan, Einzeltraining und Lager ergibt dieselbe Welt, `checkWorld` leer | ja |
+| T-109 | Vorstandsansicht: Ziele, Vertrauen, Gründe, kein Potenzial | ja |
+| T-110 | Entlassung nur nach Schutzzeit und unter der Schwelle, mit Gründen, XP und Skills bleiben | ja |
+| T-111 | Abstieg in den Reservepool beendet den Vertrag, Angebot aus der untersten Liga (E-04) | ja |
+| T-112 | Bewerbungen und Angebote: Grenzen, überqualifiziert, zu hoch gegriffen, Annahme behält XP | ja |
+| T-113 | Garantiertes Angebot nach dem Abstieg, Annahme einmalig | ja |
+| T-114 | Kurse: nur ohne Verein, Kosten, Mindestlevel, einer zur Zeit, XP am Ende, Wiederholungssperre | ja |
+| T-115 | Kurse: abnehmende Erträge, Saisonobergrenze | ja |
+| T-116 | Eine Saison ohne Spieler: Trainerwechsel, Stellen besetzt, nie zwei Amtszeiten | ja |
+| T-117 | Speichern und Laden ohne Verein mit Angeboten und Kurs ergibt dieselbe Welt | ja |
 | B-10 | Browser: alle Bereiche, Profil, Taktik, Spieltag mit Wechsel, Bericht, Neustart, Export, Import, zweiter Tab (Handy und Computer) | besteht |
 
 ## 6. Managertypen für den Release-Test
