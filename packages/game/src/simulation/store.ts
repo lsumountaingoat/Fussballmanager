@@ -9,7 +9,7 @@ export interface TableChanges { readonly deleted: readonly object[]; readonly up
 /** Tabellen mit fortlaufender Nummer. */
 const ID_FIELD: Partial<Record<TableName, string>> = {
   player: 'playerId', player_career_goal: 'goalId', player_career_event: 'careerEventId', contract: 'contractId', transfer: 'transferId', club_honour: 'honourId', team_activity: 'activityId', manager_education: 'educationId', job_offer: 'jobOfferId', club_objective: 'objectiveId', staff: 'staffId', manager: 'managerId',
-  manager_tenure: 'tenureId', competition_season: 'competitionSeasonId', competition_stage: 'stageId', knockout_tie: 'tieId', match: 'matchId', player_injury: 'injuryId', player_suspension: 'suspensionId', inbox_message: 'messageId', finance_entry: 'entryId', loan: 'loanId', transfer_offer: 'offerId', scouting_assignment: 'assignmentId',
+  manager_tenure: 'tenureId', competition_season: 'competitionSeasonId', competition_stage: 'stageId', knockout_tie: 'tieId', match: 'matchId', player_injury: 'injuryId', player_suspension: 'suspensionId', inbox_message: 'messageId', event: 'eventId', finance_entry: 'entryId', loan: 'loanId', transfer_offer: 'offerId', scouting_assignment: 'assignmentId',
 };
 
 /** Alles, was zu einem lebenden Profi gehört und mit ihm verschwindet. */

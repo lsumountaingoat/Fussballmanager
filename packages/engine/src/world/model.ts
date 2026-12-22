@@ -54,6 +54,12 @@ export interface InboxMessageRow {
   sentOn: string; importance: 1 | 2 | 3; eventId: number | null; playerId: number | null; clubId: number | null; readOn: string | null;
 }
 
+export interface EventRow {
+  eventId: number; dedupeKey: string; type: string; triggerReason: string; probability: number; severity: number; title: string; description: string; createdOn: string; expiresOn: string | null;
+  clubId: number | null; managerId: number | null; relatedOfferId: number | null; relatedMatchId: number | null; options: string; status: 'open' | 'resolved' | 'expired'; chosenOption: string | null; outcome: string | null; resolvedOn: string | null;
+}
+export interface EventPlayerRow { eventId: number; playerId: number }
+
 export interface StageRow { stageId: number; competitionSeasonId: number; stageOrder: number; type: 'table' | 'knockout'; name: string; carriesPointsFrom: number | null }
 export interface StageClubRow { stageId: number; clubId: number; hasBye: 0 | 1 }
 export interface TieRow { tieId: number; stageId: number; clubAId: number; clubBId: number; legs: 1 | 2; winnerClubId: number | null; decidedBy: 'regular' | 'extra_time' | 'penalties' | null }
@@ -91,6 +97,8 @@ export interface WorldTables {
   club_facility: FacilityRow[];
   club_ai_profile: AiProfileRow[];
   club_rivalry: RivalryRow[];
+  event: EventRow[];
+  event_player: EventPlayerRow[];
   club_season: ClubSeasonRow[];
   club_objective: ObjectiveRow[];
   club_honour: HonourRow[];
@@ -151,8 +159,8 @@ export interface WorldTables {
 export const WORLD_TABLES = [
   'country', 'region', 'season', 'country_coefficient', 'league', 'club', 'stadium', 'club_facility', 'club_ai_profile', 'club_rivalry', 'club_season', 'club_objective', 'club_honour', 'club_finance', 'finance_entry',
   'player', 'player_secondary_position', 'market_youth', 'player_attributes', 'player_potential', 'player_state', 'player_trait', 'player_career_goal', 'player_relationship', 'player_career_event', 'contract', 'loan', 'transfer_offer',
-  'staff', 'scout_profile', 'scouting_assignment', 'scouting_report', 'manager', 'shortlist_entry', 'manager_tenure', 'manager_xp_entry', 'manager_skill', 'manager_ability_use', 'player_training_focus', 'team_activity', 'manager_education', 'job_offer', 'club_tactic', 'tactic_familiarity', 'training_session', 'lineup_slot', 'inbox_message', 'competition', 'competition_season', 'competition_entry', 'final_standing',
-  'competition_stage', 'stage_club', 'knockout_tie', 'match', 'match_event', 'match_stats', 'player_match_stats', 'player_injury', 'player_suspension', 'player_season_stats', 'player_development', 'transfer', 'processed_step', 'id_sequence',
+  'staff', 'scout_profile', 'scouting_assignment', 'scouting_report', 'manager', 'shortlist_entry', 'manager_tenure', 'manager_xp_entry', 'manager_skill', 'manager_ability_use', 'player_training_focus', 'team_activity', 'manager_education', 'job_offer', 'club_tactic', 'tactic_familiarity', 'training_session', 'lineup_slot', 'competition', 'competition_season', 'competition_entry', 'final_standing',
+  'competition_stage', 'stage_club', 'knockout_tie', 'match', 'event', 'event_player', 'inbox_message', 'match_event', 'match_stats', 'player_match_stats', 'player_injury', 'player_suspension', 'player_season_stats', 'player_development', 'transfer', 'processed_step', 'id_sequence',
 ] as const satisfies readonly (keyof WorldTables)[];
 
 export const emptyWorld = (): WorldTables => Object.fromEntries(WORLD_TABLES.map((table) => [table, []])) as unknown as WorldTables;

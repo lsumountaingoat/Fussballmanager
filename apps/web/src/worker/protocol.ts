@@ -110,6 +110,7 @@ export interface GameApi {
   automaticLineup(): TacticsScreen;
   captain(id: number): TacticsScreen;
   markRead(ids: readonly number[] | 'all'): MessageView[];
+  answerEvent(eventId: number, optionKey: string): MessageView[];
 
   // Zeit und Spieltag
   advance(days: number): AdvanceResult;

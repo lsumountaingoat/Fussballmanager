@@ -236,7 +236,7 @@ Die Reservevereine liegen 1.5 bis 2.5 Punkte über dem Ziel, erlaubt sind 3.
 |---|---|
 | Name des Spiels. «Football Manager» ist der Name eines bekannten Spiels und wohl als Marke geschützt. Die App heisst vorläufig «Fussballmanager». | vor der Veröffentlichung |
 | Wirtschaftswerte: TV-Gelder, Sponsoring, Preisgelder, Gehälter. Die Specs nennen nur Arten, keine Beträge. Löhne und Startkonten haben seit Etappe 2 vorläufige Werte. | Etappe 5 |
-| Ereigniswahrscheinlichkeiten. Die Specs nennen nur Typen und grobe Häufigkeit. | Etappe 7 |
+| ~~Ereigniswahrscheinlichkeiten. Die Specs nennen nur Typen und grobe Häufigkeit.~~ Erledigt in Etappe 7B. | ~~Etappe 7~~ |
 | Alter: Die Profis sind im Schnitt 25 Jahre alt, in der Startwelt 27. Ohne Ablösen und Gehälter bevorzugt die KI junge Spieler. | Etappe 5 |
 | ~~Steigt der Verein des Spielers in den Reservepool ab, fehlt noch das Vertragsende nach E-04.~~ Erledigt in Etappe 6C, siehe unten. | Etappe 6 |
 | ~~Wirkung der Skillstufen ausser Taktik und Scouting.~~ Erledigt in Etappe 6A, siehe unten. | Etappe 6 |
@@ -391,6 +391,25 @@ Ich lege dafür jeweils Startwerte fest, begründe sie hier und teste sie.
 **Auswirkung:** Pro Saison 18 neue Spiele pro Wettbewerb am Mittwoch. In der Ranglisten-Dynamik wechselt die Führung zwischen England und Spanien, Deutschland liegt dahinter und die Schweiz klar zurück. Die Preisgelder sind für die grossen Vereine spürbar, für die kleinen eine Zugabe.
 
 **Testergebnis:** T-122 bis T-128 grün. Langzeitlauf `npm run simulate -- 30 7` und `-- 30 11` mit den neuen Warnungen T-120 (Sieger) und T-121 (Koeffizient zwischen 1 und 45).
+
+## Etappe 7B: Event Engine, Interviews, Rivalitäten und Derbys (7.3 bis 7.6)
+
+**Ursprünglich:** Die Tabellen `event`, `event_player` und `club_rivalry` waren leer oder nur Anzeige. Die Inbox bekam nur Meldungen ohne Entscheidung. `eventConfig` nannte nur «1 bis 3 Ereignisse pro Woche, 1 bis 2 Medienanfragen pro Monat».
+
+**Problem:** Die Specs nennen Typen und grobe Häufigkeit, aber keine Wahrscheinlichkeiten. Ereignisse müssen aus der Lage entstehen (kein Streit ohne Streit, keine Vertragsforderung ohne auslaufenden Vertrag), Antworten müssen echte Werte ändern, und Rivalitäten müssen sich im Lauf der Jahre verändern (Master 23 bis 26, Bible 16).
+
+**Neu (alle Werte in `packages/config/src/events.ts`, reine Auswahl in `packages/engine/src/events`, Ablauf in `simulation/events.ts` und `simulation/rivalries.ts`):**
+- Katalog: 66 Ereignisse in acht Arten (Spieler, Verein, Finanzen, Transfer, Verletzung, Rivalität, Medien, selten), davon 8 seltene (Ausnahmetalent, Grossverein will den besten Spieler, Investor übernimmt, Nationalspieler, Karriereende mit Abschiedsspiel, Märchen im Pokal, Aussenseiter an der Spitze, Publikumsliebling). Jedes hat Bedingungen auf der Lage, ein Grundgewicht, Zuschläge, eine Sperrfrist, 1 bis 3 Antworten mit Folgen und eine Standardantwort.
+- Gewichtung: Gewicht = Grundwert mal (1 plus Zuschläge aus der Lage, je begrenzt). Fehlt eine Bedingung, ist das Gewicht 0. Treffen auf ein Ereignis mehrere Spieler zu, teilt sich sein Gewicht auf sie auf, damit breite Ereignisse nicht alles verdrängen. In den Wechselfenstern zählen Transferereignisse doppelt.
+- Takt: Jeden Montag 1 bis 3 reguläre Ereignisse für den Verein des Spielers (Sommerpause ruhiger, Faktor 0.5), mit 35 Prozent Chance eine Interviewanfrage und mit 7 Prozent Chance ein seltenes Ereignis. Höchstens 8 offene Ereignisse, derselbe Spieler bekommt innerhalb von 10 Tagen kein zweites. Ereignisse brauchen nur der Verein des Spielers; die KI-Welt bleibt unberührt.
+- Antworten: Sie ändern Moral, Form, Fitness, Marktwert, Lohn, Beziehungen, Verletzungsdauer, Fans, Vorstandsvertrauen, Kasse (Anteil am Ligaumsatz), Transferbudget, Medienruf, Trainerruf und XP. Manche gelingen nur mit einer Chance und haben sonst eine Zusatzfolge. Fähigkeiten aus dem Skilltree verstärken Gewinne (Moral, Ruf, Fans, Beziehung) und mildern Verluste an Vorstandsvertrauen. Wird nicht geantwortet, gilt nach 7 Tagen die Standardantwort. Zeit hält nur bei Schwere 4 oder 5 an.
+- Interviews: 10 Anlässe (Saisonstart, Siegesserie, Niederlagenserie, Derby, Gerüchte, Kabinenstreit, Titel, Entlassungsgerüchte, Pokallauf, Routine) mal 4 Tonlagen (bescheiden, selbstbewusst, provokant, ausweichend). Die Tabelle gibt Medienruf, Fans, Mannschaftsmoral und Vorstand. Provokation misslingt mit 35 Prozent Chance: Alle Folgen drehen ins Gegenteil.
+- Rivalitäten: Ab Stärke 40 ist ein Spiel ein Derby. Am Vorabend steigt die Moral beider Kader um bis zu 4, das Stadion füllt sich bis zu 12 Prozent mehr, nach dem Spiel bewegt sich das Fanvertrauen (Sieger plus, Verlierer minus), und die Rivalität wächst um 2, bei einem Sieg des Schwächeren um 4. Zum Saisonende verblasst sie um 10 Prozent (6 Punkte mehr, wenn die Vereine in verschiedenen Ligen spielen), nie unter den Sockel ihrer Herkunft (regional 25, historisch 20, sportlich 8, Ereignis 5). Unter 10 verschwindet sie. Enge Titelrennen (höchstens 3 Punkte) und Pokalfinals schaffen neue «sportliche» Rivalitäten mit Stärke 30 oder verstärken bestehende um 6, höchstens 3 pro Verein.
+- Oberfläche: Die Inbox zeigt offene Ereignisse mit Antwortknöpfen (neuer Filter «Entscheidungen»), abgeschlossene mit Antwort und Folgen. Der Spieltag heisst bei einem Derby «Derby».
+
+**Auswirkung:** Pro Saison rund 100 bis 120 Ereignisse für den Spielerverein, davon 15 bis 20 Interviews und 2 bis 4 seltene, quer durch 30 bis 40 Arten. Der Zuschauerzuschlag und die Moral bei Derbys gelten für alle Vereine gleich. Der Preis für die KI ist nur der Ruf-Zuschlag der Fans. Kasse: Einzelne Entscheidungen bewegen höchstens 7 Prozent eines Ligajahresumsatzes (Investor).
+
+**Testergebnis:** T-129 bis T-141 grün (Katalog, Gewichtung, Interviewmatrix, Wochentakt, Fristen, Folgen, Speichern und Laden, Derby, Jahresende, `checkWorld`). Langzeitlauf `npm run simulate -- 30 7` und `-- 30 11 --save` mit den neuen Warnungen T-142 (Rivalitäten) und T-143 (Ereignisse pro Jahr).
 
 ## Quellen
 

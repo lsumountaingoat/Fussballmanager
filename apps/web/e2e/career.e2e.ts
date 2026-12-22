@@ -214,6 +214,17 @@ async function journey(context: BrowserContext, mode: 'persistent' | 'snapshot',
   await section(page, 'Inbox');
   await page.getByRole('tab', { name: 'Spielberichte' }).click();
   await page.locator('main ul li').first().waitFor();
+  // Entscheidungen: Falls ein Ereignis wartet, lässt es sich beantworten und zeigt danach die Folgen.
+  await page.getByRole('tab', { name: 'Entscheidungen' }).click();
+  const decisions = page.locator('main ul li');
+  if (await decisions.count() > 0) {
+    await decisions.first().locator('button').first().click();
+    const answer = decisions.first().getByRole('button').nth(1);
+    await answer.waitFor();
+    await answer.click();
+    await page.getByRole('tab', { name: 'Alle' }).click();
+    await page.getByText(/Deine Antwort:/).first().waitFor();
+  }
   await section(page, 'Dashboard');
   await page.getByText('Schnellzugriff').waitFor();
   const dashboard = await page.locator('main').innerText();

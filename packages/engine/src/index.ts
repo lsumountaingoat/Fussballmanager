@@ -38,3 +38,4 @@ export * from './market/ai-market.ts';
 export * from './market/scouting.ts';
 export * from './market/loan.ts';
 export * from './career/skills.ts';
+export * from './events/events.ts';

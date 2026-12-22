@@ -1,6 +1,7 @@
 import { FORMATION_SLOTS, SQUAD_GROUPS, injuryConfig, matchConfig, type Formation, type Mentality, type Position, type PlayingStyle } from '@fm/config';
 import { squadGroupOf, LiveMatch, type Instructions, type LiveSnapshot, type MatchEvent, type MatchResult, type MatchRow, type MatchTeam, type Side, type Tactic } from '@fm/engine';
 
+import { derbyIntensity } from '../simulation/rivalries.ts';
 import { deciderOf, standingOf } from '../simulation/competitions.ts';
 import type { SimulationContext } from '../simulation/context.ts';
 import { buildMatchTeam, forgetTactic } from '../simulation/match-day.ts';
@@ -130,6 +131,8 @@ export const tacticView = (sim: SimulationContext, clubId: number): TacticView =
 
 export interface MatchPreview {
   readonly header: MatchHeader;
+  /** Stärke der Rivalität (0 = kein Derby). */
+  readonly derby: number;
   readonly isHome: boolean;
   readonly mine: ClubTag & { readonly position: ReturnType<typeof leaguePosition>; readonly form: readonly FormEntry[] };
   readonly theirs: ClubTag & { readonly position: ReturnType<typeof leaguePosition>; readonly form: readonly FormEntry[]; readonly tactic: TacticView; readonly keyPlayers: readonly { readonly playerId: number; readonly name: string; readonly position: Position; readonly overall: number }[]; readonly absent: readonly { readonly name: string; readonly note: string }[] };
@@ -178,7 +181,7 @@ export function previewMatch(sim: SimulationContext, match: MatchRow, coach: boo
   const key = [...(sim.store.squad.get(opponentId) ?? [])].map((c) => ({ playerId: c.playerId, name: playerName(sim, c.playerId), position: sim.store.player.get(c.playerId)!.primaryPosition, overall: sim.store.state.get(c.playerId)!.overall }))
     .sort((a, b) => b.overall - a.overall || a.playerId - b.playerId).slice(0, 3);
   return {
-    header: matchHeader(sim, match), isHome,
+    header: matchHeader(sim, match), derby: derbyIntensity(sim, match.homeClubId, match.awayClubId), isHome,
     mine: { ...clubTag(sim, sim.userClubId), position: leaguePosition(sim, sim.userClubId), form: recentForm(sim, sim.userClubId) },
     theirs: { ...clubTag(sim, opponentId), position: leaguePosition(sim, opponentId), form: recentForm(sim, opponentId), tactic: tacticView(sim, opponentId), keyPlayers: key, absent: absence(opponentId) },
     tactic: tacticView(sim, sim.userClubId), lineup, absent: absence(sim.userClubId), warnings: lineupWarnings(lineup), coach,

@@ -3,7 +3,7 @@ import type { MatchResult } from '@fm/engine';
 import { careerView, type CareerView } from '../views.ts';
 import type { LoadedSave } from '../save.ts';
 import { simulatorFor } from '../save.ts';
-import type { Formation } from '@fm/config';
+import { eventRules, type Formation } from '@fm/config';
 import { selectLineup } from '@fm/engine';
 import type { ContractTerms } from '@fm/engine';
 import { buildMatchTeam, matchPlayer } from '../simulation/match-day.ts';
@@ -12,6 +12,7 @@ import { acceptCounterTerms, answerClub, answerIncoming, makeOffer, submitTerms,
 import { loanInfo, type LoanInfo } from './loans.ts';
 import { borrowPlayer, lendPlayer } from '../simulation/loans.ts';
 import { unlockSkill, useAbility } from '../simulation/manager.ts';
+import { EventError, resolveEvent } from '../simulation/events.ts';
 import { skillView, type SkillView } from './skills.ts';
 import { boardView, jobsView, type BoardView, type JobsView } from './career-views.ts';
 import { acceptOffer, apply, declineOffer, withdrawApplication } from '../simulation/jobs.ts';
@@ -36,6 +37,7 @@ export type Stop =
   | { readonly type: 'season'; readonly season: number }
   | { readonly type: 'offer'; readonly offerId: number; readonly playerName: string; readonly needs: string }
   | { readonly type: 'job'; readonly offerId: number; readonly clubName: string }
+  | { readonly type: 'event'; readonly eventId: number; readonly title: string }
   | { readonly type: 'sacked' };
 
 export interface AdvanceResult {
@@ -58,6 +60,7 @@ export class GameSession {
   #coach = true;
   /** Angebote, bei denen der Mensch schon darauf hingewiesen wurde, dass er am Zug ist. */
   readonly #notified = new Set<string>();
+  readonly #notifiedEvents = new Set<number>();
   readonly #notifiedJobs = new Set<number>();
   #hadClub: boolean;
   #before: { table: ReturnType<typeof leaguePosition>; morale: number } | null = null;
@@ -200,6 +203,12 @@ export class GameSession {
 
   #saved<T>(view: T): T { this.#persist(); return view; }
 
+  /** Antwortet auf ein offenes Ereignis. Die Folgen gelten sofort. */
+  answerEvent(eventId: number, optionKey: string): MessageView[] {
+    try { resolveEvent(this.sim, eventId, optionKey, false); } catch (error) { if (error instanceof EventError) throw new PlayError(error.message); throw error; }
+    return this.#saved(this.inbox());
+  }
+
   markRead(ids: readonly number[] | 'all'): MessageView[] {
     for (const m of this.sim.store.world.inbox_message) {
       if (m.readOn !== null || (ids !== 'all' && !ids.includes(m.messageId))) continue;
@@ -263,6 +272,11 @@ export class GameSession {
       if (this.#notified.has(key)) continue;
       this.#notified.add(key);
       stop ??= { type: 'offer', offerId: offer.offerId, playerName: offer.player.name, needs: offer.needs };
+    }
+    for (const e of sim.store.world.event) {
+      if (e.status !== 'open' || e.createdOn !== day || e.severity < eventRules.stopFromSeverity || this.#notifiedEvents.has(e.eventId)) continue;
+      this.#notifiedEvents.add(e.eventId);
+      stop ??= { type: 'event', eventId: e.eventId, title: e.title };
     }
     if (seasonEnded) {
       const pos = leaguePosition(sim, sim.userClubId);

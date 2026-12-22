@@ -233,6 +233,7 @@ const api: { [M in keyof GameApi]: (...args: Parameters<GameApi[M]>) => Promise<
   automaticLineup: () => change((s) => s.automaticLineup()),
   captain: (id) => change((s) => s.captain(id)),
   markRead: (ids) => change((s) => s.markRead(ids)),
+  answerEvent: (eventId, optionKey) => change((s) => s.answerEvent(eventId, optionKey)),
 
   advance: (days) => change((s) => s.advance(days)),
   async setCoach(on) { session().setCoach(on); },

@@ -27,6 +27,7 @@ if (db) {
 
 const { world } = simulator;
 const startPros = world.contract.length;
+let startRivalries = 0;
 const champions = new Map<string, Set<number>>();
 const talents = new Map<string, number>();
 let lowerCupWinners = 0;
@@ -85,6 +86,25 @@ for (let i = 0; i < seasons; i++) {
   marketLog.push(`   International: Sieger aus ${intl.map((id) => world.country.find((c) => c.countryId === id)?.key).join(' und ')}; Koeffizient (5 Saisons) ${coefficient.map((c) => `${c.key} ${c.five.toFixed(0)} (${c.last.toFixed(1)})`).join(', ')}`);
   coefficientLeaders.push(coefficient[0]!.key);
   if (i >= 1) for (const c of coefficient) if (c.last < 1 || c.last > 45) warn(`T-121 ${year - 1}: Koeffizient ${c.key} ${c.last} liegt ausserhalb von 1 bis 45`);
+  // 7B: Rivalitäten und Ereignisse
+  const rivalries = world.club_rivalry;
+  if (rivalries.some((r) => r.clubAId >= r.clubBId || r.intensity < 10 || r.intensity > 100)) warn(`T-142 ${year}: Rivalität ausserhalb der Grenzen`);
+  if (i === 0) startRivalries = rivalries.length;
+  else if (rivalries.length < startRivalries * 0.5 || rivalries.length > startRivalries * 2) warn(`T-142 ${year}: ${rivalries.length} Rivalitäten, am Anfang ${startRivalries}`);
+  const derbies = rivalries.filter((r) => r.intensity >= 40).length;
+  if (derbies < 4) warn(`T-142 ${year}: nur ${derbies} Derbys in der Welt`);
+  if (withFile) {
+    const mine = world.event.filter((e) => e.createdOn >= `${year}-07-01` && e.createdOn < `${year + 1}-07-01` && e.clubId === simulator.context.userClubId);
+    const interviews = mine.filter((e) => e.type === 'media').length;
+    const rare = mine.filter((e) => e.type === 'rare').length;
+    marketLog.push(`   Ereignisse: ${mine.length} (Interviews ${interviews}, selten ${rare}, Arten ${new Set(mine.map((e) => e.dedupeKey.split(':')[0])).size})`);
+    if (simulator.context.userClubId !== 0) {
+      if (mine.length < 40 || mine.length > 200) warn(`T-143 ${year}: ${mine.length} Ereignisse im Jahr`);
+      if (interviews < 6 || interviews > 40) warn(`T-143 ${year}: ${interviews} Interviews im Jahr`);
+      if (rare > 8) warn(`T-143 ${year}: ${rare} seltene Ereignisse im Jahr`);
+      if (world.event.filter((e) => e.status === 'open').length > 8) warn(`T-143 ${year}: mehr als 8 offene Ereignisse`);
+    }
+  }
   if (rescues > world.club.length * 0.06) warn(`T-87 ${year}: ${rescues} Vereine mussten gerettet werden`);
   if (i >= 5 && (statuses.get('veryStable') ?? 0) < world.club.length * 0.1) warn(`T-88 ${year}: kaum Vereine mit sehr stabilen Finanzen`);
   rescueHistory.push(rescues);

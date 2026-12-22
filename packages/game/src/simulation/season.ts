@@ -22,10 +22,13 @@ const label = (year: number): string => `${year}/${String((year + 1) % 100).padS
  * Saisonabschluss am Abend des 30. Juni, in der festen Reihenfolge aus docs/02-architektur.md, Abschnitt 4.
  * Danach ist die Welt bereit für den 1. Juli.
  */
+import { evolveRivalries } from './rivalries.ts';
+
 export function closeSeason(sim: SimulationContext): void {
   const outcomes = finishCompetitions(sim);
   const runs = runsOf(sim);
   sim.step('coefficients', () => closeCoefficients(sim, runs));
+  sim.step('rivalries', () => evolveRivalries(sim, [...outcomes.values()].map(({ table }) => table), cupFinals(sim)));
   sim.step('loans', () => endLoans(sim));
   sim.step('finance', () => closeSeasonFinance(sim, new Map([...outcomes.values()].flatMap(({ table }) => table.map((r) => [r.clubId, { place: r.position, clubs: table.length }] as const))), runs));
   sim.step('objectives', () => evaluateObjectives(sim, outcomes));
@@ -35,6 +38,18 @@ export function closeSeason(sim: SimulationContext): void {
   sim.step('board', () => closeBoardSeason(sim));
   sim.step('development', () => storeDevelopment(sim));
   sim.step('retirement', () => retirePlayers(sim));
+}
+
+/** Die Paarungen der Pokalfinals dieser Saison. */
+function cupFinals(sim: SimulationContext): [number, number][] {
+  const out: [number, number][] = [];
+  for (const cs of sim.store.world.competition_season) {
+    if (cs.seasonId !== sim.seasonId || sim.store.world.competition.find((c) => c.competitionId === cs.competitionId)?.type !== 'domestic_cup') continue;
+    const last = [...sim.stages.values()].filter((s) => s.competitionSeasonId === cs.competitionSeasonId && s.type === 'knockout').sort((a, b) => b.stageOrder - a.stageOrder)[0];
+    if (!last) continue;
+    for (const t of sim.tiesByStage.get(last.stageId) ?? []) if (t.winnerClubId !== null) out.push([t.clubAId, t.clubBId]);
+  }
+  return out;
 }
 
 type Outcomes = Map<string, { table: TableRow[]; outcome: LeagueOutcome }>;
@@ -288,6 +303,9 @@ function startCalendar(sim: SimulationContext): void {
   store.archiveWhere('finance_entry', (e) => e.seasonId < seasonId - 1);
   store.archiveWhere('transfer_offer', (o) => !['pending', 'negotiation', 'accepted'].includes(o.status) && o.createdOn < `${seasonId}-07-01`);
   store.archiveWhere('inbox_message', (m) => m.sentOn < `${seasonId - 1}-07-01`);
+  store.archiveWhere('event', (e) => e.status !== 'open' && e.createdOn < `${seasonId - 1}-07-01`);
+  const keptEvents = new Set(world.event.map((e) => e.eventId));
+  store.archiveWhere('event_player', (e) => !keptEvents.has(e.eventId));
   store.deleteWhere('player_injury', (i) => i.status === 'healed' && i.returnDate < addDays(i.startDate, injuryConfig.keepHistoryFromDays) && store.contractOf.get(i.playerId)?.clubId !== sim.userClubId);
   store.archiveWhere('player_injury', (i) => i.status === 'healed');
   // Offene Sperren verfallen mit dem Saisonende.

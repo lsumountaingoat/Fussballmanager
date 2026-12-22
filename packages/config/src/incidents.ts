@@ -44,7 +44,3 @@ export const suspensionConfig = {
   straightRed: [1, 3],
 } as const;
 
-export const eventConfig = {
-  relevantPerWeek: { min: 1, max: 3 },
-  mediaPerMonth: { min: 1, max: 2 },
-} as const;

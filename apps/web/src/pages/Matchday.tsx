@@ -73,7 +73,7 @@ function Preview({ onKickOff, onQuick, busy }: { onKickOff: () => void; onQuick:
   const p: MatchPreview = data;
   return (
     <>
-      <PageTitle sub={`${p.header.competition}, ${p.header.stage}, ${date(p.header.date)}`}>Spieltag</PageTitle>
+      <PageTitle sub={`${p.derby > 0 ? 'Derby, ' : ''}${p.header.competition}, ${p.header.stage}, ${date(p.header.date)}`}>Spieltag</PageTitle>
       <div className="mb-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-2xl bg-surface p-4 text-center">
         <div className="flex flex-col items-center gap-1">{crest(p.header.home, 64)}<p className="font-extrabold leading-tight">{p.header.home.name}</p></div>
         <p className="text-2xl font-extrabold text-muted">gegen</p>

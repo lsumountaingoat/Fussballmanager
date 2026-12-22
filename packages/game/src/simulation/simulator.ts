@@ -1,5 +1,7 @@
 import { processCamps, trainingWeek } from './training.ts';
 import { boardWeek } from './board.ts';
+import { eventsDay } from './events.ts';
+import { derbyAfter, derbyEve } from './rivalries.ts';
 import { jobsDay } from './jobs.ts';
 import { processCourses, savings } from './education.ts';
 import type { SqlDriver } from '@fm/db';
@@ -51,9 +53,10 @@ export class Simulator {
     trainingWeek(sim);
     processCamps(sim);
     const matches = playMatches(sim);
-    if (matches.length > 0) advanceCompetitions(sim, matches);
+    if (matches.length > 0) { advanceCompetitions(sim, matches); derbyAfter(sim, matches); }
     matchDayFinance(sim, matches);
     boardWeek(sim);
+    eventsDay(sim);
     jobsDay(sim);
     processCourses(sim);
     savings(sim);
@@ -64,6 +67,7 @@ export class Simulator {
     dailyFinance(sim);
     monthlyDevelopment(sim);
     lateSignings(sim);
+    derbyEve(sim);
     const seasonEnded = date.slice(5) === '06-30';
     if (seasonEnded) closeSeason(sim);
     sim.date = addDays(date, 1);

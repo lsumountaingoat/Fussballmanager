@@ -154,6 +154,19 @@ Die Zielwerte sind Startwerte. Änderungen werden in `01-entscheidungen.md` begr
 | T-126 | Eine ganze Saison: alle Runden, Sieger, Titel, Koeffizient, Preisgeld, `checkWorld` leer | ja |
 | T-127 | Wettbewerbsansicht: Gruppen, K.-o., Länderrangliste | ja |
 | T-128 | Speichern und Laden in der Gruppenphase ergibt dieselbe Welt | ja |
+| T-129 | Katalog: mindestens 60 Ereignisse, genau 8 seltene, eindeutige Schlüssel, alle Arten | ja |
+| T-130 | Jede Standardantwort ist eine Antwort, Antwortschlüssel eindeutig, Schweregrad 1 bis 5 | ja |
+| T-131 | Gewicht 0 ohne Voraussetzung, steigt mit der Lage, Derbys nur mit Derby in Sicht | ja |
+| T-132 | Zug nach Gewicht deterministisch, nie Gewicht 0, 1 bis 3 Ereignisse pro Woche | ja |
+| T-133 | Interviewmatrix: alle Anlässe und Tonlagen, jeder Anlass hat ein Ereignis | ja |
+| T-134 | Eine Saison: 1 bis 3 Ereignisse pro Woche, Interviews, viele Arten, nichts widerspricht dem Zustand | ja |
+| T-135 | Unbeantwortete Ereignisse verfallen mit der Standardantwort, Doppelantwort wird abgelehnt | ja |
+| T-136 | Antworten wirken auf Moral, Fans, Vorstand, Kasse und Medienruf, Grenzen halten | ja |
+| T-137 | `player_potential` erscheint in keiner Ereignisansicht oder Nachricht | ja |
+| T-138 | Speichern und Laden mit offenen Ereignissen ergibt dieselbe Welt | ja |
+| T-139 | Derby: mehr Zuschauer, Fans nach Sieg und Niederlage, Moral am Vorabend, Rivalität wächst | ja |
+| T-140 | Jahresende: Rivalitäten verblassen bis zum Sockel, Titelrennen schaffen neue, höchstens 3 | ja |
+| T-141 | `checkWorld` bleibt nach Ereignissen und Rivalitäten leer | ja |
 | B-10 | Browser: alle Bereiche, Profil, Taktik, Spieltag mit Wechsel, Bericht, Neustart, Export, Import, zweiter Tab (Handy und Computer) | besteht |
 
 ## 6. Managertypen für den Release-Test

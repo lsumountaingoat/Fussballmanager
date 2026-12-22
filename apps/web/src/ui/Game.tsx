@@ -81,6 +81,7 @@ export function Game({ view, onHome, onExport, onError }: { view: CareerView; on
     if (stop.type === 'match') { setNotice({ text: 'Spieltag. Die Zeit steht still, bis du gespielt hast.' }); setStack([{ name: 'match' }]); scrollTo(0, 0); }
     else if (stop.type === 'injury') setNotice({ text: `${stop.name} fällt aus, rund ${stop.days} Tage.`, action: { label: 'Zum Spieler', route: { name: 'player', id: stop.playerId } } });
     else if (stop.type === 'offer') setNotice({ text: `Zu ${stop.playerName} wartet ein Angebot auf deine Antwort.`, action: { label: 'Zu den Angeboten', route: { name: 'transfers', tab: 'offers' } } });
+    else if (stop.type === 'event') setNotice({ text: `${stop.title}. Das braucht deine Entscheidung.`, action: { label: 'Zur Inbox', route: { name: 'inbox' } } });
     else if (stop.type === 'sacked') { setNotice({ text: 'Der Vorstand hat dich entlassen. Deine Erfahrung und Skills bleiben dir.', action: { label: 'Zum Stellenmarkt', route: { name: 'jobs' } } }); setStack([{ name: 'jobs' }]); scrollTo(0, 0); }
     else if (stop.type === 'job') setNotice({ text: `${stop.clubName} bietet dir die Stelle als Trainer an.`, action: { label: 'Zu den Angeboten', route: { name: 'jobs' } } });
     else setNotice({ text: `Eine neue Saison beginnt: ${stop.season}/${String(stop.season + 1).slice(2)}.`, action: { label: 'Zum Dashboard', route: { name: 'dashboard' } } });

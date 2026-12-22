@@ -92,5 +92,14 @@ export function checkSeason(world: WorldTables, seasonId: number): string[] {
     expect(a.size === 18, `Diamond League: ${a.size} Teilnehmer statt 18`);
   }
   expect(new Set(world.player_injury.filter((i) => i.status === 'active').map((i) => i.playerId)).size === world.player_injury.filter((i) => i.status === 'active').length, 'Doppelte Verletzung');
+  // Ereignisse: gespeicherte Antworten sind lesbar, abgeschlossene haben eine gültige Wahl, offene keinen Ausgang.
+  for (const e of world.event) {
+    let stored: { options?: { key: string }[]; fallback?: string } | null = null;
+    try { stored = JSON.parse(e.options) as { options?: { key: string }[]; fallback?: string }; } catch { stored = null; }
+    expect(stored !== null && Array.isArray(stored.options) && stored.options.some((o) => o.key === stored!.fallback), `Ereignis ${e.dedupeKey}: Antworten unlesbar`);
+    if (e.status === 'open') expect(e.chosenOption === null && e.outcome === null, `Ereignis ${e.dedupeKey}: offen, aber mit Ausgang`);
+    else expect(e.chosenOption !== null && (stored?.options ?? []).some((o) => o.key === e.chosenOption), `Ereignis ${e.dedupeKey}: Wahl ungültig`);
+  }
+  expect(world.club_rivalry.every((r) => r.clubAId < r.clubBId && r.intensity >= 1 && r.intensity <= 100), 'Rivalität ausserhalb der Grenzen');
   return problems;
 }

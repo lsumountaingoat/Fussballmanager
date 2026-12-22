@@ -1,4 +1,5 @@
 import { ATTRIBUTES, competitionConfig, GOALKEEPING, LEAGUES, MENTAL, PHYSICAL, TECHNICAL, type Attribute, type Formation, type Position } from '@fm/config';
+import { eventView, type EventView } from '../simulation/events.ts';
 import { allocateInternationalSlots, xpForNextLevel, type MatchRow, type StageRow, type TableRow } from '@fm/engine';
 import { ageOn } from '../calendar-age.ts';
 import { managerLevel } from '../career.ts';
@@ -139,12 +140,17 @@ export function tasksOf(sim: SimulationContext): Task[] {
 
 // ─────────── Inbox ───────────
 
-export interface MessageView { readonly messageId: number; readonly category: string; readonly sender: string; readonly subject: string; readonly body: string; readonly date: string; readonly importance: 1 | 2 | 3; readonly read: boolean; readonly playerId: number | null }
+export interface MessageView { readonly messageId: number; readonly category: string; readonly sender: string; readonly subject: string; readonly body: string; readonly date: string; readonly importance: 1 | 2 | 3; readonly read: boolean; readonly playerId: number | null; readonly event: EventView | null }
+
+function eventOf(sim: SimulationContext, eventId: number): EventView | null {
+  const e = sim.store.world.event.find((x) => x.eventId === eventId);
+  return e ? eventView(e) : null;
+}
 
 export function inboxMessages(sim: SimulationContext): MessageView[] {
   return sim.store.world.inbox_message.filter((m) => m.clubId === sim.userClubId || m.clubId === null)
     .sort((a, b) => (a.sentOn < b.sentOn ? 1 : a.sentOn > b.sentOn ? -1 : b.messageId - a.messageId))
-    .map((m) => ({ messageId: m.messageId, category: m.category, sender: m.sender, subject: m.subject, body: m.body, date: m.sentOn, importance: m.importance, read: m.readOn !== null, playerId: m.playerId }));
+    .map((m) => ({ messageId: m.messageId, category: m.category, sender: m.sender, subject: m.subject, body: m.body, date: m.sentOn, importance: m.importance, read: m.readOn !== null, playerId: m.playerId, event: m.eventId !== null ? eventOf(sim, m.eventId) : null }));
 }
 
 export { postMessage };

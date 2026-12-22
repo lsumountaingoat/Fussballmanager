@@ -1,5 +1,5 @@
 import { loanedOutWages } from './loans.ts';
-import { financeConfig as cfg, gameBalanceConfig } from '@fm/config';
+import { financeConfig as cfg, gameBalanceConfig, rivalryConfig } from '@fm/config';
 import {
   attendanceOf, budgets, internationalPrize, cupPrize, economyOfRows, expectedRevenue, financeStatus, gateIncome, homeMatchesOf, merchandisingPerWeek, prizeMoney, roundMoney, sponsoringPerWeek, ticketIncome, tvIncomePerWeek, weeklyUpkeep, yearlyOutflow,
   type ClubEconomy, type FinanceRow, type FinanceStatus, type MatchRow, type PlayerLine,
@@ -7,6 +7,7 @@ import {
 import { addDays, weekday, type SimulationContext } from './context.ts';
 import { postMessage } from './messages.ts';
 import type { ClubRun } from './international.ts';
+import { derbyIntensity } from './rivalries.ts';
 
 /** Ein Posten: positiv = Einnahme, negativ = Ausgabe. */
 export type Flow = readonly [type: string, amount: number];
@@ -97,7 +98,10 @@ function rescue(sim: SimulationContext, clubId: number, date: string, key: strin
 
 /** Zuschauer eines Spiels, aus dem Heimverein und dem Ruf des Gegners. */
 export function matchAttendance(sim: SimulationContext, match: MatchRow): number {
-  const base = attendanceOf(economyOf(sim, match.homeClubId), sim.store.club.get(match.awayClubId)!.reputation);
+  const economy = economyOf(sim, match.homeClubId);
+  const derby = derbyIntensity(sim, match.homeClubId, match.awayClubId);
+  const plain = attendanceOf(economy, sim.store.club.get(match.awayClubId)!.reputation);
+  const base = derby > 0 ? Math.min(economy.capacity, Math.round(plain * (1 + rivalryConfig.attendanceBonus * derby / 100))) : plain;
   return match.homeClubId === sim.userClubId ? Math.round(base * (1 + sim.effects.fanBoost)) : base;
 }
 
