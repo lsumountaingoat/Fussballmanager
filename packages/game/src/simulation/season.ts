@@ -1,10 +1,11 @@
-import { COUNTRIES, COUNTRY_START, developmentConfig, injuryConfig, LEAGUES, playerConfig, reputationTarget, SQUAD_GROUPS, squadPlanningConfig, worldConfig, type CountryKey } from '@fm/config';
+import { COUNTRIES, COUNTRY_START, competitionConfig, developmentConfig, injuryConfig, LEAGUES, playerConfig, reputationTarget, SQUAD_GROUPS, squadPlanningConfig, worldConfig, type CountryKey } from '@fm/config';
 import {
   clamp, createAbroadYear, createAcademyYear, createMissingMarketYouth, createStopgap, leaguesOf, marketValue, NameFactory, planSquads, PlayerFactory, retirementProbability, round, roundMoney, seasonMovements, seasonObjectives, selectMarketYouth,
   type LeagueOutcome, type SquadContext, type TableRow,
 } from '@fm/engine';
 import { ageOn } from '../calendar-age.ts';
 import { competitionSeasonId, playoffWinners, standingOf } from './competitions.ts';
+import { KEY, runsOf, type ClubRun } from './international.ts';
 import { addDays, monthsBetween, type SimulationContext } from './context.ts';
 import { activatePreContracts, trimSquad } from './transfers.ts';
 import { endLoans } from './loans.ts';
@@ -23,11 +24,13 @@ const label = (year: number): string => `${year}/${String((year + 1) % 100).padS
  */
 export function closeSeason(sim: SimulationContext): void {
   const outcomes = finishCompetitions(sim);
+  const runs = runsOf(sim);
+  sim.step('coefficients', () => closeCoefficients(sim, runs));
   sim.step('loans', () => endLoans(sim));
-  sim.step('finance', () => closeSeasonFinance(sim, new Map([...outcomes.values()].flatMap(({ table }) => table.map((r) => [r.clubId, { place: r.position, clubs: table.length }] as const)))));
+  sim.step('finance', () => closeSeasonFinance(sim, new Map([...outcomes.values()].flatMap(({ table }) => table.map((r) => [r.clubId, { place: r.position, clubs: table.length }] as const))), runs));
   sim.step('objectives', () => evaluateObjectives(sim, outcomes));
   sim.step('movement', () => moveClubs(sim, outcomes));
-  sim.step('reputation', () => updateReputation(sim, outcomes));
+  sim.step('reputation', () => updateReputation(sim, outcomes, runs));
   sim.step('manager', () => reviewManagerSeason(sim, outcomes));
   sim.step('board', () => closeBoardSeason(sim));
   sim.step('development', () => storeDevelopment(sim));
@@ -65,6 +68,11 @@ function finishCompetitions(sim: SimulationContext): Outcomes {
       const entry = store.world.competition_season.find((s) => s.competitionSeasonId === competitionSeasonId(sim, key))!;
       if (entry.winnerClubId === null) throw new Error(`${key}: Der Pokal hat keinen Sieger.`);
       addHonour(sim, entry.winnerClubId, 'cup', key, `Sieger ${COUNTRY_START[country].cupName} ${label(seasonId)}`);
+    }
+    for (const kind of ['diamond', 'gold'] as const) {
+      const entry = store.world.competition_season.find((s) => s.competitionSeasonId === competitionSeasonId(sim, KEY[kind]))!;
+      if (entry.winnerClubId === null) throw new Error(`${KEY[kind]}: Der Wettbewerb hat keinen Sieger.`);
+      addHonour(sim, entry.winnerClubId, `${kind}_league`, KEY[kind], `Sieger ${kind === 'diamond' ? 'Diamond' : 'Gold'} League ${label(seasonId)}`);
     }
     for (const entry of store.world.competition_season) {
       if (entry.seasonId !== seasonId) continue;
@@ -135,7 +143,9 @@ function setOutcome(sim: SimulationContext, leagueKey: string, clubId: number, o
 }
 
 /** Der Ruf folgt langsam der Liga der neuen Saison und dem erreichten Platz. */
-function updateReputation(sim: SimulationContext, outcomes: Outcomes): void {
+function updateReputation(sim: SimulationContext, outcomes: Outcomes, runs: readonly ClubRun[]): void {
+  const bonus = new Map<number, number>();
+  for (const run of runs) if (run.reached !== 'qualifying') bonus.set(run.clubId, (bonus.get(run.clubId) ?? 0) + competitionConfig.international.reputationBonus[run.competition][run.reached]);
   const { store } = sim;
   const place = new Map([...outcomes.values()].flatMap(({ table, outcome }) => table.map((r) => [r.clubId, { league: outcome.league, share: (r.position - 1) / (table.length - 1) }] as const)));
   const cfg = squadPlanningConfig;
@@ -143,7 +153,7 @@ function updateReputation(sim: SimulationContext, outcomes: Outcomes): void {
     const result = place.get(club.clubId);
     const start = COUNTRY_START[sim.countryOf(club.clubId)];
     const target = result ? reputationTarget(start.leagues[result.league.tier - 1]!.reputation, result.share) : start.reserve.reputation;
-    const title = result && result.share === 0 && result.league.tier === 1 ? cfg.titleReputation : 0;
+    const title = (result && result.share === 0 && result.league.tier === 1 ? cfg.titleReputation : 0) + (bonus.get(club.clubId) ?? 0);
     const next = Math.round(clamp(club.reputation + (target - club.reputation) * cfg.reputationDrift + title + sim.rng('reputation', sim.seasonId, club.clubId).normal() * cfg.reputationNoise, 1, 100));
     if (next !== club.reputation) { club.reputation = next; store.touch('club', club); }
   }
@@ -426,5 +436,18 @@ function setObjectives(sim: SimulationContext): void {
         store.insert('club_objective', { objectiveId: store.nextId('club_objective'), clubId: club.clubId, seasonId, ...objective, status: 'open' });
       }
     });
+  }
+}
+
+/** Länderkoeffizient: Punkte aller Teilnehmer eines Landes geteilt durch ihre Zahl, mal Massstab. */
+function closeCoefficients(sim: SimulationContext, runs: readonly ClubRun[]): void {
+  const { store } = sim;
+  const scale = competitionConfig.international.points.scale;
+  for (const country of store.world.country.filter((c) => c.hasLeagues === 1)) {
+    const mine = runs.filter((r) => store.club.get(r.clubId)!.countryId === country.countryId);
+    const clubs = new Set(mine.map((r) => r.clubId));
+    const total = mine.reduce((sum, r) => sum + r.points, 0);
+    const points = clubs.size === 0 ? 0 : Math.round((total / clubs.size) * scale * 10) / 10;
+    store.insert('country_coefficient', { countryId: country.countryId, seasonId: sim.seasonId, points });
   }
 }

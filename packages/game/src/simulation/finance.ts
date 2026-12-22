@@ -1,11 +1,12 @@
 import { loanedOutWages } from './loans.ts';
 import { financeConfig as cfg, gameBalanceConfig } from '@fm/config';
 import {
-  attendanceOf, budgets, cupPrize, economyOfRows, expectedRevenue, financeStatus, gateIncome, homeMatchesOf, merchandisingPerWeek, prizeMoney, roundMoney, sponsoringPerWeek, ticketIncome, tvIncomePerWeek, weeklyUpkeep, yearlyOutflow,
+  attendanceOf, budgets, internationalPrize, cupPrize, economyOfRows, expectedRevenue, financeStatus, gateIncome, homeMatchesOf, merchandisingPerWeek, prizeMoney, roundMoney, sponsoringPerWeek, ticketIncome, tvIncomePerWeek, weeklyUpkeep, yearlyOutflow,
   type ClubEconomy, type FinanceRow, type FinanceStatus, type MatchRow, type PlayerLine,
 } from '@fm/engine';
 import { addDays, weekday, type SimulationContext } from './context.ts';
 import { postMessage } from './messages.ts';
+import type { ClubRun } from './international.ts';
 
 /** Ein Posten: positiv = Einnahme, negativ = Ausgabe. */
 export type Flow = readonly [type: string, amount: number];
@@ -158,7 +159,7 @@ export function bookMonth(sim: SimulationContext, month: string, entryDate: stri
 }
 
 /** Saisonende: der Juni, dann Preisgelder für den Schlussrang und die erreichte Pokalrunde. `places`: Schlussrang und Ligagrösse je Verein. */
-export function closeSeasonFinance(sim: SimulationContext, places: ReadonlyMap<number, { readonly place: number; readonly clubs: number }>): void {
+export function closeSeasonFinance(sim: SimulationContext, places: ReadonlyMap<number, { readonly place: number; readonly clubs: number }>, runs: readonly ClubRun[] = []): void {
   const { store } = sim;
   bookMonth(sim, sim.date.slice(0, 7), sim.date);
   const cupRound = new Map<number, number>();
@@ -174,6 +175,8 @@ export function closeSeasonFinance(sim: SimulationContext, places: ReadonlyMap<n
     if (place) flows.push(['prizeMoney', prizeMoney(e, place.place, place.clubs)]);
     const round = cupRound.get(clubId);
     if (round) flows.push(['prizeMoney', cupPrize(e, round)]);
+    const international = runs.filter((r) => r.clubId === clubId).reduce((sum, r) => sum + internationalPrize(e, r), 0);
+    if (international > 0) post(sim, clubId, sim.date, [['international', international]], `i${sim.seasonId}`, true);
     if (flows.length === 0) continue;
     const total = flows.reduce((sum, [, amount]) => sum + amount, 0);
     post(sim, clubId, sim.date, [['prizeMoney', total]], `p${sim.seasonId}`, true);

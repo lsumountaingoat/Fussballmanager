@@ -11,6 +11,7 @@ export function Competitions({ initial }: { initial?: string | undefined }) {
   if (!data) return <Loading error={error} />;
   const { selected, stages, zones, fixtures } = data;
   const isLeague = selected?.type === 'league';
+  const international = selected?.type === 'diamond_league' || selected?.type === 'gold_league';
   return (
     <>
       <PageTitle sub={selected?.winner ? `Sieger: ${selected.winner.name}` : selected ? (selected.status === 'completed' ? 'Abgeschlossen' : 'Läuft') : undefined}>{selected?.name ?? 'Wettbewerbe'}</PageTitle>
@@ -19,8 +20,8 @@ export function Competitions({ initial }: { initial?: string | undefined }) {
       </div>
       {!selected ? <Card><p className="text-muted">Für dieses Land läuft gerade kein Wettbewerb.</p></Card> : (
         <>
-          {isLeague && <Tabs label="Ansicht" tabs={[['table', 'Tabelle'], ['mine', 'Meine Spiele']] as const} value={tab} onChange={setTab} />}
-          {(tab === 'table' || !isLeague) && stages.map((stage) => (
+          {(isLeague || international) && <Tabs label="Ansicht" tabs={[['table', 'Tabelle'], ['mine', 'Meine Spiele']] as const} value={tab} onChange={setTab} />}
+          {(tab === 'table' || !(isLeague || international)) && stages.map((stage) => (
             <Card key={stage.name} title={stage.name} className="mb-4">
               {stage.type === 'table' ? (
                 <div className="overflow-x-auto"><table className="w-full min-w-[460px] text-sm">
@@ -53,7 +54,19 @@ export function Competitions({ initial }: { initial?: string | undefined }) {
               {stage.type === 'table' && zones && <p className="mt-3 text-xs text-muted"><span className="text-primary">Grün</span> Aufstieg{zones.playoffPlaces.length > 0 ? <>, <span className="text-info">Blau</span> Aufstiegsspiele</> : null}, <span className="text-danger">Rot</span> Abstieg</p>}
             </Card>
           ))}
-          {isLeague && tab === 'mine' && (
+          {international && data.coefficients.length > 0 && (
+            <Card title="Länderkoeffizient" className="mb-4">
+              <div className="overflow-x-auto"><table className="w-full min-w-[420px] text-sm">
+                <caption className="sr-only">Länderrangliste über fünf Saisons</caption>
+                <thead><tr className="text-left text-muted"><th className="w-8 py-1 font-normal">#</th><th className="font-normal">Land</th><th className="text-right font-normal">Punkte</th><th className="text-right font-normal">Letzte Saison</th><th className="text-right font-normal">Diamond</th><th className="text-right font-normal">Gold</th></tr></thead>
+                <tbody>{data.coefficients.map((c) => (
+                  <tr key={c.country} className={`border-t border-line ${c.mine ? 'bg-raised font-bold' : ''}`}><td className="num py-1.5 pl-1">{c.rank}</td><td>{c.country}</td><td className="num text-right">{c.sum.toFixed(1)}</td><td className="num text-right">{(c.seasons.at(-1) ?? 0).toFixed(1)}</td><td className="num text-right">{c.slots.diamond}</td><td className="num text-right">{c.slots.gold}</td></tr>
+                ))}</tbody>
+              </table></div>
+              <p className="mt-3 text-xs text-muted">Punkte der letzten fünf Saisons bestimmen die Startplätze der nächsten Saison. Die Spalten Diamond und Gold zeigen die Plätze, die das Land dann hat.</p>
+            </Card>
+          )}
+          {(isLeague || international) && tab === 'mine' && (
             <Card title="Meine Spiele">
               <ul className="divide-y divide-line">{fixtures.map((f) => (
                 <li key={f.matchId} className="grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-2 py-2 text-sm"><span className="num text-muted">{f.date.slice(5).split('-').reverse().join('.')}</span><span className="truncate">{f.home.shortName} – {f.away.shortName}</span><span className="num font-bold">{f.score ?? 'offen'}</span></li>

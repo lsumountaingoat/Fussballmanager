@@ -4,6 +4,7 @@ import {
   type CupClub, type Fixture, type MatchRow, type PlayoffRound, type StageRow, type TableRow, type TieRow,
 } from '@fm/engine';
 import type { SimulationContext } from './context.ts';
+import { advanceInternational, prepareInternational } from './international.ts';
 
 const REGULAR = 'Meisterschaft';
 const CHAMPIONSHIP = 'Meisterrunde';
@@ -23,7 +24,7 @@ const clubsIn = (sim: SimulationContext, leagueKey: string): number[] => {
   return sim.store.world.club.filter((c) => c.leagueId === leagueId).map((c) => c.clubId);
 };
 
-function createStage(sim: SimulationContext, entry: number, order: number, type: StageRow['type'], name: string, clubs: readonly { id: number; bye?: boolean }[], carriesPointsFrom: number | null = null): number {
+export function createStage(sim: SimulationContext, entry: number, order: number, type: StageRow['type'], name: string, clubs: readonly { id: number; bye?: boolean }[], carriesPointsFrom: number | null = null): number {
   const stageId = sim.store.nextId('competition_stage');
   sim.addStage({ stageId, competitionSeasonId: entry, stageOrder: order, type, name, carriesPointsFrom });
   for (const club of clubs) sim.store.insert('stage_club', { stageId, clubId: club.id, hasBye: club.bye ? 1 : 0 });
@@ -36,7 +37,7 @@ function createMatch(sim: SimulationContext, match: Pick<MatchRow, 'competitionS
   });
 }
 
-function scheduleRounds(sim: SimulationContext, entry: number, stageId: number, rounds: readonly (readonly Fixture[])[], dates: readonly string[], firstMatchday: number): void {
+export function scheduleRounds(sim: SimulationContext, entry: number, stageId: number, rounds: readonly (readonly Fixture[])[], dates: readonly string[], firstMatchday: number): void {
   rounds.forEach((pairs, i) => {
     for (const { home, away } of pairs) createMatch(sim, { competitionSeasonId: entry, stageId, matchday: firstMatchday + i, matchDate: dates[i]!, homeClubId: home, awayClubId: away });
   });
@@ -57,10 +58,11 @@ export function prepareCompetitions(sim: SimulationContext): void {
     drawCup(sim, country, entry, nationalRanking(sim, country), 1);
     activate(sim, entry);
   }
+  prepareInternational(sim);
   for (const season of store.world.season) if (season.seasonId === seasonId && season.status !== 'active') { season.status = 'active'; store.touch('season', season); }
 }
 
-function activate(sim: SimulationContext, entry: number): void {
+export function activate(sim: SimulationContext, entry: number): void {
   const row = sim.store.world.competition_season.find((s) => s.competitionSeasonId === entry)!;
   row.status = 'active';
   sim.store.touch('competition_season', row);
@@ -94,7 +96,7 @@ function drawCup(sim: SimulationContext, country: CountryKey, entry: number, clu
 }
 
 /** Verein A hat im ersten Spiel Heimrecht, im Rückspiel Verein B. */
-function createTie(sim: SimulationContext, entry: number, stageId: number, matchday: number, clubA: number, clubB: number, dates: readonly string[], neutral: boolean): void {
+export function createTie(sim: SimulationContext, entry: number, stageId: number, matchday: number, clubA: number, clubB: number, dates: readonly string[], neutral: boolean): void {
   const tieId = sim.store.nextId('knockout_tie');
   sim.addTie({ tieId, stageId, clubAId: clubA, clubBId: clubB, legs: dates.length === 2 ? 2 : 1, winnerClubId: null, decidedBy: null });
   dates.forEach((matchDate, i) => createMatch(sim, {
@@ -149,6 +151,7 @@ export function advanceCompetitions(sim: SimulationContext, played: readonly Mat
       } else drawCup(sim, country, entry.competitionSeasonId, nationalRanking(sim, country).filter((c) => through.has(c.clubId)), stage.stageOrder + 1);
       continue;
     }
+    if (competition.type === 'diamond_league' || competition.type === 'gold_league') { advanceInternational(sim, competition.key, stage); continue; }
     const league = LEAGUES.find((l) => l.key === competition.key)!;
     if (stage.name === REGULAR && league.split) splitLeague(sim, league, stage);
     if (stage.type === 'knockout') {

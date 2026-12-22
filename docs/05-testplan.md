@@ -147,6 +147,13 @@ Die Zielwerte sind Startwerte. Änderungen werden in `01-entscheidungen.md` begr
 | T-115 | Kurse: abnehmende Erträge, Saisonobergrenze | ja |
 | T-116 | Eine Saison ohne Spieler: Trainerwechsel, Stellen besetzt, nie zwei Amtszeiten | ja |
 | T-117 | Speichern und Laden ohne Verein mit Angeboten und Kurs ergibt dieselbe Welt | ja |
+| T-122 | Länderrangliste nach Punkten, Gleichstand nach Startrangliste | ja |
+| T-123 | Startplätze eines Landes: Pokalsieger rückt nach, 18 Diamond- und 16 Gold-Direktplätze ohne Doppelte, alle Ranglisten | ja |
+| T-124 | Auslosung: Töpfe, Qualifikationspaare, Viertelfinal ohne Gruppenduell, Preisgeld Diamond über Gold | ja |
+| T-125 | Teilnehmer der ersten Saison aus der Vorgeschichte, Plätze nach Koeffizientenrang | ja |
+| T-126 | Eine ganze Saison: alle Runden, Sieger, Titel, Koeffizient, Preisgeld, `checkWorld` leer | ja |
+| T-127 | Wettbewerbsansicht: Gruppen, K.-o., Länderrangliste | ja |
+| T-128 | Speichern und Laden in der Gruppenphase ergibt dieselbe Welt | ja |
 | B-10 | Browser: alle Bereiche, Profil, Taktik, Spieltag mit Wechsel, Bericht, Neustart, Export, Import, zweiter Tab (Handy und Computer) | besteht |
 
 ## 6. Managertypen für den Release-Test

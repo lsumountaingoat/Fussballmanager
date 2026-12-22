@@ -37,6 +37,7 @@ let matchesTotal = 0;
 const eliteHistory: number[] = [];
 const rescueHistory: number[] = [];
 const marketLog: string[] = [];
+const coefficientLeaders: string[] = [];
 const tierSums = new Map<string, number[]>();
 const nationKey = new Map(world.country.map((c) => [c.countryId, c.key]));
 
@@ -74,6 +75,16 @@ for (let i = 0; i < seasons; i++) {
   if (i >= 1 && sacked < leagueClubs * 0.03) warn(`T-118 ${year}: nur ${sacked} Trainerentlassungen bei ${leagueClubs} Vereinen`);
   if (i >= 1 && vacant > 8) warn(`T-119 ${year}: ${vacant} Stellen sind offen`);
   if (i >= 1 && jobless < 5) warn(`T-119 ${year}: nur ${jobless} arbeitslose Trainer im Markt`);
+  const intl = ['diamond_league', 'gold_league'].map((type) => {
+    const c = world.competition.find((x) => x.type === type)!;
+    const e = world.competition_season.find((x) => x.competitionId === c.competitionId && x.seasonId === year)!;
+    if (e.winnerClubId === null) warn(`T-120 ${year}: ${c.name} hat keinen Sieger`);
+    return world.club.find((x) => x.clubId === e.winnerClubId)?.countryId;
+  });
+  const coefficient = world.country.filter((c) => c.hasLeagues === 1).map((c) => ({ key: c.key, last: world.country_coefficient.find((r) => r.countryId === c.countryId && r.seasonId === year - 1)?.points ?? 0, five: world.country_coefficient.filter((r) => r.countryId === c.countryId && r.seasonId >= year - 5 && r.seasonId < year).reduce((a, r) => a + r.points, 0) })).sort((a, b) => b.five - a.five);
+  marketLog.push(`   International: Sieger aus ${intl.map((id) => world.country.find((c) => c.countryId === id)?.key).join(' und ')}; Koeffizient (5 Saisons) ${coefficient.map((c) => `${c.key} ${c.five.toFixed(0)} (${c.last.toFixed(1)})`).join(', ')}`);
+  coefficientLeaders.push(coefficient[0]!.key);
+  if (i >= 1) for (const c of coefficient) if (c.last < 1 || c.last > 45) warn(`T-121 ${year - 1}: Koeffizient ${c.key} ${c.last} liegt ausserhalb von 1 bis 45`);
   if (rescues > world.club.length * 0.06) warn(`T-87 ${year}: ${rescues} Vereine mussten gerettet werden`);
   if (i >= 5 && (statuses.get('veryStable') ?? 0) < world.club.length * 0.1) warn(`T-88 ${year}: kaum Vereine mit sehr stabilen Finanzen`);
   rescueHistory.push(rescues);
@@ -173,5 +184,6 @@ if (db && directory) {
   db.close();
   rmSync(directory, { recursive: true });
 }
+console.log(`Koeffizientenführer über die Saisons: ${[...new Set(coefficientLeaders)].join(', ')}`);
 console.log(warnings.length === 0 ? 'Keine Warnungen.' : `${warnings.length} Warnungen.`);
 process.exitCode = warnings.length === 0 ? 0 : 1;

@@ -374,6 +374,24 @@ Ich lege dafür jeweils Startwerte fest, begründe sie hier und teste sie.
 
 **Testergebnis:** T-109 bis T-117 grün. Warnungen T-118 (Entlassungsquote 3 bis 20 %) und T-119 (offene Stellen, arbeitslose Trainer) im Langzeitlauf.
 
+## Etappe 7A: Diamond und Gold League, Länderkoeffizient, Preisgelder (7.1, 7.2)
+
+**Ursprünglich:** Die Startplatzverteilung war als Konfiguration und reine Funktion da (`allocateInternationalSlots`), gespielt wurden die Wettbewerbe aber nicht. Die Sieger der Vorgeschichte waren Würfe, der Koeffizient stand nur für die Jahre vor dem Start in der Datei.
+
+**Problem:** Die Wettbewerbe müssen jede Saison wirklich laufen, sich aus den nationalen Ergebnissen speisen und auf Länder, Finanzen und Ruf zurückwirken (Master 4.3 bis 4.6, Bible 17.5 und 17.6).
+
+**Neu (Werte in `competitionConfig.international` und `financeConfig.internationalPrize`):**
+- Teilnehmer: Vor jeder Saison ordnen wir die Länder nach der Punktesumme der letzten fünf Saisons (`country_coefficient`, bei Gleichstand gilt die Startrangliste). Die Plätze nach Rang kommen aus der bestehenden Tabelle. Je Land gehen sie in dieser Reihenfolge an die Schlusstabelle der letzten Saison der ersten Liga: Diamond direkt, Diamond-Qualifikation, Pokalsieger (ist er schon dabei, rückt der nächste nach), Gold direkt, Gold-Qualifikation. Ein Pokalsieger aus einer tieferen Liga ist dabei. Je Wettbewerb 18 Vereine.
+- Ablauf je Wettbewerb: Qualifikation (4 Vereine, 2 Duelle mit Hin- und Rückspiel, Stärkere haben das Rückspiel zu Hause), 16 Vereine in 4 Gruppen zu 4 mit Hin- und Rückspiel (4 Töpfe nach Reputation), die ersten zwei jeder Gruppe im Viertelfinal (Sieger gegen Zweiten einer anderen Gruppe, Hin- und Rückspiel), Halbfinal (frei ausgelost, Hin- und Rückspiel), Final auf neutralem Platz. Die Verlierer der Diamond-Qualifikation spielen in der Gold-League-Gruppe. Termine sind die Mittwoche aus dem Kalender.
+- Koeffizient: Jeder Sieg gibt 2, jedes Unentschieden 1 Punkt, dazu 1 je erreichte Runde (Gruppe, Viertel-, Halbfinal, Final, Titel). Gold League zählt mit 0.6. Ein Land erhält die Summe seiner Vereinspunkte geteilt durch die Zahl seiner Teilnehmer, mal 2.2. Das Ergebnis liegt für die starken Länder bei 15 bis 27 pro Saison, für die Schweiz bei 3 bis 10.
+- Preisgeld (Anteil am Ligaumsatz des Vereins, am Saisonende gebucht als `international`): Teilnahme, Siege, Unentschieden und die erreichten Runden. Die Diamond League zahlt mehr als das Doppelte der Gold League.
+- Ruf: Der Verein bekommt am Saisonende einen Zuschlag auf die Reputation je nach erreichter Runde (Diamond 0.4 bis 2.6, Gold 0.2 bis 1.3).
+- Titel stehen in den Ehrungen. Die Wettbewerbsseite zeigt Gruppen, K.-o.-Runden und die Länderrangliste mit den Plätzen der nächsten Saison.
+
+**Auswirkung:** Pro Saison 18 neue Spiele pro Wettbewerb am Mittwoch. In der Ranglisten-Dynamik wechselt die Führung zwischen England und Spanien, Deutschland liegt dahinter und die Schweiz klar zurück. Die Preisgelder sind für die grossen Vereine spürbar, für die kleinen eine Zugabe.
+
+**Testergebnis:** T-122 bis T-128 grün. Langzeitlauf `npm run simulate -- 30 7` und `-- 30 11` mit den neuen Warnungen T-120 (Sieger) und T-121 (Koeffizient zwischen 1 und 45).
+
 ## Quellen
 
 - [2026-27 English Football League](https://en.wikipedia.org/wiki/2026%E2%80%9327_English_Football_League), [Championship-Playoffs mit sechs Teams](https://www.skysports.com/football/news/12040/13515549/championship-play-offs-efl-confirms-expansion-from-four-to-six-teams-from-2026-27-season-onwards), [League Two](https://ontourfootball.com/news/league-two-promotion-and-relegation-explained-the-play-off-rules-and-the-road-from-the-national-league)

@@ -60,6 +60,16 @@ export function prizeMoney(e: ClubEconomy, place: number, clubs: number): number
 /** Prämie für das Erreichen einer Pokalrunde (1 = erste Runde). */
 export const cupPrize = (e: ClubEconomy, round: number): number => roundMoney(league(e).revenue * cfg.cupRoundPrize * round);
 
+export interface InternationalRun { readonly competition: 'diamond' | 'gold'; readonly wins: number; readonly draws: number; readonly reached: 'qualifying' | 'group' | 'quarter' | 'semi' | 'final' | 'title' }
+
+/** Preisgeld einer Saison in Diamond oder Gold League: Teilnahme, Siege, Unentschieden und die erreichte Runde. */
+export function internationalPrize(e: ClubEconomy, run: InternationalRun): number {
+  const p = cfg.internationalPrize[run.competition];
+  const rounds = ['group', 'quarter', 'semi', 'final', 'title'] as const;
+  const bonus = rounds.slice(0, rounds.indexOf(run.reached as (typeof rounds)[number]) + 1).reduce((sum, r) => sum + p[r], 0);
+  return roundMoney(league(e).revenue * (p.participation + run.wins * p.win + run.draws * p.draw + (run.reached === 'qualifying' ? 0 : bonus)));
+}
+
 export interface Upkeep { readonly stadium: number; readonly scouting: number; readonly training: number; readonly youthAcademy: number; readonly facilities: number }
 
 /** Laufende Kosten pro Woche ausser Löhnen. `levels` sind die Stufen der Einrichtungen. */

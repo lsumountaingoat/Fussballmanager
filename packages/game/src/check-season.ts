@@ -62,6 +62,35 @@ export function checkSeason(world: WorldTables, seasonId: number): string[] {
     const c = competition.get(entry.competitionId)!;
     if (c.type === 'domestic_cup' && entry.status === 'completed') expect(entry.winnerClubId !== null, `${c.name}: kein Sieger`);
   }
+  for (const entry of entries.values()) {
+    const c = competition.get(entry.competitionId)!;
+    if (c.type !== 'diamond_league' && c.type !== 'gold_league') continue;
+    const stages = world.competition_stage.filter((x) => x.competitionSeasonId === entry.competitionSeasonId);
+    const groups = stages.filter((x) => x.name.startsWith('Gruppe '));
+    if (groups.length > 0) {
+      expect(groups.length === 4, `${c.name}: ${groups.length} Gruppen`);
+      for (const g of groups) {
+        const clubs = world.stage_club.filter((x) => x.stageId === g.stageId);
+        expect(clubs.length === 4, `${c.name} ${g.name}: ${clubs.length} Vereine`);
+        expect(world.match.filter((m) => m.stageId === g.stageId).length === 12, `${c.name} ${g.name}: falsche Zahl Spiele`);
+      }
+      const inGroups = groups.flatMap((g) => world.stage_club.filter((x) => x.stageId === g.stageId).map((x) => x.clubId));
+      expect(new Set(inGroups).size === 16, `${c.name}: Gruppen enthalten nicht 16 verschiedene Vereine`);
+    }
+    if (entry.status === 'completed') {
+      expect(entry.winnerClubId !== null, `${c.name}: kein Sieger`);
+      if (stages.length > 0) expect(groups.length === 4 && stages.some((x) => x.name === 'Final'), `${c.name}: Runden fehlen`);
+    }
+  }
+  const diamond = world.competition.find((c) => c.type === 'diamond_league')!;
+  const gold = world.competition.find((c) => c.type === 'gold_league')!;
+  const both = [diamond, gold].map((c) => entries.size > 0 ? [...entries.values()].find((e) => e.competitionId === c.competitionId) : undefined);
+  if (both[0] && both[1]) {
+    const inEntry = (id: number) => world.competition_entry.filter((e) => e.competitionSeasonId === id && e.qualifiedVia !== 'qualifying_loser').map((e) => e.clubId);
+    const a = new Set(inEntry(both[0].competitionSeasonId));
+    expect(inEntry(both[1].competitionSeasonId).every((id) => !a.has(id)), 'Ein Verein ist für Diamond und Gold League gesetzt');
+    expect(a.size === 18, `Diamond League: ${a.size} Teilnehmer statt 18`);
+  }
   expect(new Set(world.player_injury.filter((i) => i.status === 'active').map((i) => i.playerId)).size === world.player_injury.filter((i) => i.status === 'active').length, 'Doppelte Verletzung');
   return problems;
 }

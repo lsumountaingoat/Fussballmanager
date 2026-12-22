@@ -1,8 +1,9 @@
-import { ATTRIBUTES, GOALKEEPING, LEAGUES, MENTAL, PHYSICAL, TECHNICAL, type Attribute, type Formation, type Position } from '@fm/config';
-import { xpForNextLevel, type MatchRow, type StageRow, type TableRow } from '@fm/engine';
+import { ATTRIBUTES, competitionConfig, GOALKEEPING, LEAGUES, MENTAL, PHYSICAL, TECHNICAL, type Attribute, type Formation, type Position } from '@fm/config';
+import { allocateInternationalSlots, xpForNextLevel, type MatchRow, type StageRow, type TableRow } from '@fm/engine';
 import { ageOn } from '../calendar-age.ts';
 import { managerLevel } from '../career.ts';
 import { standingOf } from '../simulation/competitions.ts';
+import { countryRanking, groupTable } from '../simulation/international.ts';
 import { postMessage } from '../simulation/messages.ts';
 import type { SimulationContext } from '../simulation/context.ts';
 import { savedSlots } from './commands.ts';
@@ -272,18 +273,36 @@ export interface CompetitionScreen {
   readonly stages: readonly { readonly name: string; readonly type: 'table' | 'knockout'; readonly table: readonly TableLine[]; readonly rounds: readonly TieView[]; readonly byes: readonly ClubTag[] }[];
   readonly fixtures: readonly FixtureView[];
   readonly zones: { readonly promotion: number; readonly playoffPlaces: readonly number[]; readonly relegation: number } | null;
+  readonly coefficients: readonly CoefficientLine[];
+}
+
+export interface CoefficientLine { readonly rank: number; readonly country: string; readonly sum: number; readonly seasons: readonly number[]; readonly slots: { readonly diamond: number; readonly gold: number }; readonly mine: boolean }
+
+/** Länderrangliste der letzten fünf Saisons mit den Startplätzen der kommenden. */
+export function coefficientLines(sim: SimulationContext): CoefficientLine[] {
+  const { world } = sim.store;
+  const ranking = countryRanking(sim);
+  const slots = allocateInternationalSlots(ranking);
+  const own = sim.store.club.get(sim.userClubId)?.countryId;
+  return ranking.map((key, i) => {
+    const country = world.country.find((c) => c.key === key)!;
+    const seasons = world.country_coefficient.filter((r) => r.countryId === country.countryId && r.seasonId >= sim.seasonId - competitionConfig.international.coefficientSeasons && r.seasonId < sim.seasonId).sort((a, b) => a.seasonId - b.seasonId).map((r) => r.points);
+    const sl = slots.get(key)!;
+    return { rank: i + 1, country: country.name, sum: Math.round(seasons.reduce((a, b) => a + b, 0) * 10) / 10, seasons, slots: { diamond: sl.diamondDirect + sl.diamondQualifying, gold: sl.goldCup + sl.goldDirect + sl.goldQualifying }, mine: country.countryId === own };
+  });
 }
 
 export function competitionScreen(sim: SimulationContext, key: string | null): CompetitionScreen {
   const { world } = sim.store;
   const country = world.country.find((c) => c.countryId === sim.store.club.get(sim.userClubId)!.countryId)!;
-  const options: CompetitionOption[] = world.competition.filter((c) => c.countryId === country.countryId).sort((a, b) => a.competitionId - b.competitionId)
-    .map((c) => ({ key: c.key, name: c.name, type: c.type, mine: c.leagueId !== null && c.leagueId === sim.store.club.get(sim.userClubId)!.leagueId || c.type === 'domestic_cup', country: country.name }));
+  const inInternational = (competitionId: number): boolean => world.competition_season.some((s) => s.competitionId === competitionId && s.seasonId === sim.seasonId && world.competition_entry.some((e) => e.competitionSeasonId === s.competitionSeasonId && e.clubId === sim.userClubId));
+  const options: CompetitionOption[] = world.competition.filter((c) => c.countryId === country.countryId || c.countryId === null).sort((a, b) => (a.countryId === null ? 1 : 0) - (b.countryId === null ? 1 : 0) || a.competitionId - b.competitionId)
+    .map((c) => ({ key: c.key, name: c.name, type: c.type, mine: c.countryId === null ? inInternational(c.competitionId) : c.leagueId !== null && c.leagueId === sim.store.club.get(sim.userClubId)!.leagueId || c.type === 'domestic_cup', country: c.countryId === null ? 'International' : country.name }));
   const chosen = key ?? options.find((o) => o.mine && o.type !== 'domestic_cup')?.key ?? options[0]?.key ?? null;
   const competition = chosen ? world.competition.find((c) => c.key === chosen) : undefined;
-  if (!competition) return { options, selected: null, stages: [], fixtures: [], zones: null };
+  if (!competition) return { options, selected: null, stages: [], fixtures: [], zones: null, coefficients: [] };
   const entry = world.competition_season.find((s) => s.competitionId === competition.competitionId && s.seasonId === sim.seasonId);
-  if (!entry) return { options, selected: null, stages: [], fixtures: [], zones: null };
+  if (!entry) return { options, selected: null, stages: [], fixtures: [], zones: null, coefficients: [] };
   const league = LEAGUES.find((l) => l.key === competition.key);
   const stages = [...sim.stages.values()].filter((s) => s.competitionSeasonId === entry.competitionSeasonId).sort((a, b) => a.stageOrder - b.stageOrder || a.stageId - b.stageId);
   const matchesOfStage = (stage: StageRow): MatchRow[] => sim.matchesByStage.get(stage.stageId) ?? [];
@@ -302,6 +321,7 @@ export function competitionScreen(sim: SimulationContext, key: string | null): C
       }
     }
   }
+  if (!league && competition.countryId === null) for (const g of tableStages) tables.set(g.stageId, tableLines(sim, groupTable(sim, g.stageId)));
   const shownStages = stages.filter((s) => s.type === 'knockout' || tables.has(s.stageId)).map((stage) => {
     const ties = (sim.tiesByStage.get(stage.stageId) ?? []).map((t): TieView => {
       const legs = matchesOfStage(stage).filter((m) => m.tieId === t.tieId).sort((a, b) => a.leg - b.leg);
@@ -315,13 +335,15 @@ export function competitionScreen(sim: SimulationContext, key: string | null): C
       byes: world.stage_club.filter((c) => c.stageId === stage.stageId && c.hasBye === 1).map((c) => clubTag(sim, c.clubId)),
     };
   });
-  const regular = tableStages[0];
-  const fixtures = regular ? matchesOfStage(regular).sort((a, b) => (a.matchDate < b.matchDate ? -1 : a.matchDate > b.matchDate ? 1 : a.matchId - b.matchId)).filter((m) => m.homeClubId === sim.userClubId || m.awayClubId === sim.userClubId)
+  const regular = competition.countryId === null ? undefined : tableStages[0];
+  const fixtures = competition.countryId === null ? [...sim.matchesByStage.entries()].filter(([id]) => stages.some((st) => st.stageId === id)).flatMap(([, list]) => list).filter((m) => m.homeClubId === sim.userClubId || m.awayClubId === sim.userClubId).sort((a, b) => (a.matchDate < b.matchDate ? -1 : 1))
+    .map((m): FixtureView => ({ matchId: m.matchId, date: m.matchDate, matchday: m.matchday, home: clubTag(sim, m.homeClubId), away: clubTag(sim, m.awayClubId), score: m.homeGoals === null ? null : `${m.homeGoals}:${m.awayGoals}`, mine: true })) : regular ? matchesOfStage(regular).sort((a, b) => (a.matchDate < b.matchDate ? -1 : a.matchDate > b.matchDate ? 1 : a.matchId - b.matchId)).filter((m) => m.homeClubId === sim.userClubId || m.awayClubId === sim.userClubId)
     .map((m): FixtureView => ({ matchId: m.matchId, date: m.matchDate, matchday: m.matchday, home: clubTag(sim, m.homeClubId), away: clubTag(sim, m.awayClubId), score: m.homeGoals === null ? null : `${m.homeGoals}:${m.awayGoals}`, mine: true })) : [];
   return {
     options,
     selected: { key: competition.key, name: competition.name, type: competition.type, status: entry.status, winner: entry.winnerClubId ? clubTag(sim, entry.winnerClubId) : null },
     stages: shownStages, fixtures,
+    coefficients: competition.countryId === null ? coefficientLines(sim) : [],
     zones: league ? { promotion: league.directPromotion, playoffPlaces: league.playoff ? league.playoff.places : [], relegation: league.directRelegation } : null,
   };
 }

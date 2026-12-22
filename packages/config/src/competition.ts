@@ -90,6 +90,15 @@ export const competitionConfig = {
     /** Höchstens dieser Anteil der ersten Liga spielt international; Überschuss geht an die anderen Länder. */
     maxShareOfTopLeague: 0.5,
     coefficientSeasons: 5,
+    /** Termine am Mittwoch in dieser Reihenfolge: Qualifikation, Gruppe, Viertelfinal, Halbfinal, Final. */
+    rounds: { qualifying: 2, group: 6, quarter: 2, semi: 2, final: 1 },
+    /** Reihenfolge der Plätze: Sieger der Qualifikation brauchen 2 von 4, die Gruppe hat 4 Gruppen zu 4 Vereinen. */
+    qualifyingClubs: 4,
+    qualifyingWinners: 2,
+    /** Punkte für den Länderkoeffizienten. Ein Land erhält die Summe seiner Vereinspunkte geteilt durch die Zahl seiner Teilnehmer, mal `scale`. */
+    points: { win: 2, draw: 1, groupReached: 1, quarter: 1, semi: 1, final: 1, title: 1, goldWeight: 0.6, scale: 2.2 },
+    /** Ruf der Vereine: Zuschlag auf die Reputation am Saisonende für die erreichte Runde. */
+    reputationBonus: { diamond: { group: 0.4, quarter: 0.8, semi: 1.2, final: 1.8, title: 2.6 }, gold: { group: 0.2, quarter: 0.4, semi: 0.6, final: 0.9, title: 1.3 } },
     /** Startrangliste, danach zählen nur noch Resultate. */
     initialRanking: ['england', 'spain', 'germany', 'switzerland'],
   },

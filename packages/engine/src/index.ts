@@ -2,6 +2,7 @@ export * from './career/experience.ts';
 export * from './competition/calendar.ts';
 export * from './competition/cup.ts';
 export * from './competition/international-slots.ts';
+export * from './competition/international.ts';
 export * from './competition/league-structure.ts';
 export * from './competition/movement.ts';
 export * from './competition/playoffs.ts';

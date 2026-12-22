@@ -22,6 +22,11 @@ export const financeConfig = {
   prizeFactors: { first: 1.7, last: 0.35 },
   /** Prämie für eine erreichte Pokalrunde als Anteil des Ligaumsatzes, mal Rundennummer. */
   cupRoundPrize: 0.004,
+  /** Preisgelder der Diamond und Gold League als Anteil des Ligaumsatzes. Die Diamond League zahlt mehr als das Doppelte der Gold League. */
+  internationalPrize: {
+    diamond: { participation: 0.05, win: 0.012, draw: 0.004, group: 0.02, quarter: 0.03, semi: 0.04, final: 0.05, title: 0.08 },
+    gold: { participation: 0.015, win: 0.004, draw: 0.0013, group: 0.006, quarter: 0.01, semi: 0.013, final: 0.017, title: 0.03 },
+  },
   /** Kosten für Einrichtungen: Anteil des Ligaumsatzes je Stufe und Jahr. Das Stadion kostet je Sitzplatz. */
   facilityCostShare: 0.0032,
   stadiumCostPerSeat: 22,
