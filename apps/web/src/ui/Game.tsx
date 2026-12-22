@@ -21,6 +21,7 @@ import { TransfersPage } from '../pages/TransfersPage.tsx';
 import { SquadPage } from '../pages/SquadPage.tsx';
 import { TacticsPage } from '../pages/TacticsPage.tsx';
 import { Crest } from './Crest.tsx';
+import { Tutorial } from './Tutorial.tsx';
 import { date } from './format.ts';
 import { NavContext, type Nav, type Route } from './kit.tsx';
 
@@ -48,11 +49,14 @@ const Icon = ({ section }: { section: Section }) => <svg aria-hidden viewBox="0 
 
 interface Notice { readonly text: string; readonly action?: { readonly label: string; readonly route: Route } }
 
-export function Game({ view, onHome, onExport, onError }: { view: CareerView; onHome: () => void; onExport: () => void; onError: (e: unknown) => void }) {
+export function Game({ view, fresh, onHome, onExport, onError }: { view: CareerView; fresh: boolean; onHome: () => void; onExport: () => void; onError: (e: unknown) => void }) {
   const [stack, setStack] = useState<readonly Route[]>([{ name: 'dashboard' }]);
   const [version, setVersion] = useState(0);
   const [running, setRunning] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [tutorial, setTutorial] = useState(fresh);
+  /** Auf dem Tablet ist die Seitenleiste eine schmale Leiste mit Symbolen. Ein Tipp klappt sie auf. */
+  const [railOpen, setRailOpen] = useState(false);
   const [head, setHead] = useState<{ date: string; unread: number; match: boolean; hasClub: boolean; club: ClubTag | null; manager: string }>({ date: view.gameDate, unread: 0, match: false, hasClub: true, club: view.club, manager: view.manager.name });
   const pause = useRef(false);
   const route = stack.at(-1)!;
@@ -108,19 +112,24 @@ export function Game({ view, onHome, onExport, onError }: { view: CareerView; on
   const onMatch = route.name === 'match';
   return (
     <NavContext.Provider value={nav}>
-      <div className="md:grid md:min-h-screen md:grid-cols-[220px_minmax(0,1fr)]">
+      <div className={`md:grid md:min-h-screen ${railOpen ? 'md:grid-cols-[220px_minmax(0,1fr)]' : 'md:grid-cols-[72px_minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)]'}`}>
         <aside className="hidden border-r border-line bg-surface md:block" aria-label="Hauptmenü">
           <div className="sticky top-0 flex h-screen flex-col p-3">
-            <div className="mb-4 flex items-center gap-3 p-2">{head.club && <Crest seed={head.club.crestSeed} primary={head.club.primaryColor} secondary={head.club.secondaryColor} label={head.club.shortName} size={44} />}<div className="min-w-0"><p className="truncate font-extrabold leading-tight">{head.club?.name ?? 'Ohne Verein'}</p><p className="truncate text-sm text-muted">{head.manager}</p></div></div>
+            <div className="mb-4 flex items-center gap-3 p-2">{head.club && <Crest seed={head.club.crestSeed} primary={head.club.primaryColor} secondary={head.club.secondaryColor} label={head.club.shortName} size={44} />}<div className={`min-w-0 ${railOpen ? '' : 'sr-only lg:not-sr-only'}`}><p className="truncate font-extrabold leading-tight">{head.club?.name ?? 'Ohne Verein'}</p><p className="truncate text-sm text-muted">{head.manager}</p></div></div>
             <nav className="flex-1 space-y-1">
               {sections.map(([key, label]) => (
                 <button key={key} onClick={() => go({ name: key })} aria-current={sectionOf(route) === key ? 'page' : undefined}
-                  className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left font-bold ${sectionOf(route) === key ? 'bg-raised text-ink' : 'text-muted hover:bg-raised'}`}>
-                  <Icon section={key} /><span className="flex-1">{label}</span>{key === 'inbox' && head.unread > 0 && <span className="num rounded-full bg-primary px-2 text-xs font-extrabold text-[#07170e]" aria-label={`${head.unread} ungelesen`}>{head.unread}</span>}
+                  className={`relative flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left font-bold ${sectionOf(route) === key ? 'bg-raised text-ink' : 'text-muted hover:bg-raised'}`}>
+                  <Icon section={key} /><span className={`flex-1 ${railOpen ? '' : 'sr-only lg:not-sr-only'}`}>{label}</span>{key === 'inbox' && head.unread > 0 && <span className={`num rounded-full bg-primary px-2 text-xs font-extrabold text-[#07170e] ${railOpen ? '' : 'max-lg:absolute max-lg:right-1 max-lg:top-1 max-lg:px-1.5'}`} aria-label={`${head.unread} ungelesen`}>{head.unread}</span>}
                 </button>
               ))}
             </nav>
-            <div className="space-y-1 border-t border-line pt-3"><button className="min-h-11 w-full rounded-xl px-3 text-left text-muted hover:bg-raised" onClick={onExport}>Als Datei sichern</button><button className="min-h-11 w-full rounded-xl px-3 text-left text-muted hover:bg-raised" onClick={onHome}>Hauptmenü</button></div>
+            <div className="space-y-1 border-t border-line pt-3">
+              <button className="min-h-11 w-full rounded-xl px-3 text-left text-muted hover:bg-raised lg:hidden" aria-expanded={railOpen} aria-label={railOpen ? 'Seitenleiste schmal' : 'Seitenleiste breit'} onClick={() => setRailOpen(!railOpen)}>{railOpen ? '‹ Schmal' : '›'}</button>
+              <button className="min-h-11 w-full rounded-xl px-3 text-left text-muted hover:bg-raised" onClick={() => setTutorial(true)}><span aria-hidden className={railOpen ? 'hidden' : 'lg:hidden'}>?</span><span className={railOpen ? '' : 'sr-only lg:not-sr-only'}>Einführung</span></button>
+              <button className="min-h-11 w-full rounded-xl px-3 text-left text-muted hover:bg-raised" onClick={onExport}><span aria-hidden className={railOpen ? 'hidden' : 'lg:hidden'}>↓</span><span className={railOpen ? '' : 'sr-only lg:not-sr-only'}>Als Datei sichern</span></button>
+              <button className="min-h-11 w-full rounded-xl px-3 text-left text-muted hover:bg-raised" onClick={onHome}><span aria-hidden className={railOpen ? 'hidden' : 'lg:hidden'}>⌂</span><span className={railOpen ? '' : 'sr-only lg:not-sr-only'}>Hauptmenü</span></button>
+            </div>
           </div>
         </aside>
         <div className="min-w-0 pb-24 md:pb-8">
@@ -133,7 +142,7 @@ export function Game({ view, onHome, onExport, onError }: { view: CareerView; on
                 ) : <button className="btn btn-primary min-h-11" onClick={() => void advance(7, true)}>Weiter</button>}
                 <button className="btn btn-quiet min-h-11" disabled={running || matchToday} onClick={() => void advance(1, false)}>Tag</button>
                 <button className="btn btn-quiet min-h-11" disabled={running || matchToday} onClick={() => void advance(7, false)}>Woche</button>
-                <details className="relative md:hidden"><summary className="grid min-h-11 min-w-11 list-none place-items-center rounded-lg border border-line" aria-label="Menü">⋯</summary><div className="absolute right-0 z-20 mt-1 w-52 rounded-xl border border-line bg-surface p-1 shadow-xl"><button className="min-h-11 w-full rounded-lg px-3 text-left hover:bg-raised" onClick={onExport}>Als Datei sichern</button><button className="min-h-11 w-full rounded-lg px-3 text-left hover:bg-raised" onClick={onHome}>Hauptmenü</button></div></details>
+                <details className="relative md:hidden"><summary className="grid min-h-11 min-w-11 list-none place-items-center rounded-lg border border-line" aria-label="Menü">⋯</summary><div className="absolute right-0 z-20 mt-1 w-52 rounded-xl border border-line bg-surface p-1 shadow-xl"><button className="min-h-11 w-full rounded-lg px-3 text-left hover:bg-raised" onClick={(e) => { e.currentTarget.closest('details')?.removeAttribute('open'); setTutorial(true); scrollTo(0, 0); }}>Einführung</button><button className="min-h-11 w-full rounded-lg px-3 text-left hover:bg-raised" onClick={onExport}>Als Datei sichern</button><button className="min-h-11 w-full rounded-lg px-3 text-left hover:bg-raised" onClick={onHome}>Hauptmenü</button></div></details>
               </div>
             </div>
             {running && <div className="h-1 overflow-hidden bg-raised" role="status" aria-label="Zeit läuft"><div className="h-full w-1/3 bg-primary" style={{ animation: 'slide 1.2s ease-in-out infinite' }} /></div>}
@@ -145,6 +154,7 @@ export function Game({ view, onHome, onExport, onError }: { view: CareerView; on
               <button className="btn min-h-10 border border-current/50" onClick={() => setNotice(null)}>Schliessen</button>
             </div>
           )}
+          {tutorial && head.hasClub && <div className="px-3 md:px-5"><Tutorial onGo={(r) => go(r)} onClose={() => setTutorial(false)} /></div>}
           <main className="mx-auto max-w-5xl px-3 pt-5 md:px-5" key={route.name === 'player' ? `p${route.id}` : route.name === 'transfers' ? `t${route.tab ?? ''}` : route.name === 'club' ? `c${route.id ?? 'own'}` : route.name}>
             {route.name === 'board' && <BoardPage />}
             {route.name === 'jobs' && <JobsPage />}

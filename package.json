@@ -18,6 +18,7 @@
     "calibrate:finance": "node tools/calibrate-finance.ts",
     "calibrate:career": "node tools/calibrate-career.ts",
     "simulate": "node tools/simulate.ts",
+    "simulate:managers": "node tools/managers.ts",
     "calibrate:match": "node tools/calibrate-match.ts",
     "inspect:world": "node tools/inspect-world.ts",
     "measure:save": "node tools/measure-save.ts",

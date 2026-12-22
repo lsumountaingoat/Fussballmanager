@@ -40,7 +40,13 @@ async function startCareer(page: Page, first: string, league: string): Promise<s
   await page.locator('aside, nav[aria-label="Hauptmenü"]').getByRole('button', { name: /^(Dashboard|Start)/ }).waitFor({ timeout: 60_000 });
   await page.locator('main h1').waitFor();
   await idle(page);
-  return (await page.locator('main h1').textContent())!;
+  const club = (await page.locator('main h1').textContent())!;
+  // Die Einführung erscheint bei jeder neuen Karriere: Sie lässt sich überspringen.
+  const card = page.getByRole('region', { name: 'Einführung' });
+  await card.waitFor();
+  await card.getByRole('button', { name: 'Überspringen' }).click();
+  assert.equal(await card.count(), 0, 'Einführung blieb nach dem Überspringen offen');
+  return club;
 }
 
 /** Auf dem Handy liegt das Hauptmenü hinter dem Menü-Knopf, am Computer in der Seitenleiste. */
@@ -92,6 +98,17 @@ async function journey(context: BrowserContext, mode: 'persistent' | 'snapshot',
   console.log(`${label}: Karriere bei «${club}» in ${((performance.now() - started) / 1000).toFixed(1)} s`);
   await noOverflow(page, `${label} Dashboard`);
   await shot(page, `${label}-3-dashboard`);
+  // Einführung wieder öffnen und durchklicken.
+  await (label === 'handy' ? page.locator('summary[aria-label="Menü"]').click().then(() => page.getByRole('button', { name: 'Einführung' }).click()) : page.getByRole('button', { name: 'Einführung' }).click());
+  const intro = page.getByRole('region', { name: 'Einführung' });
+  await intro.getByText('Schritt 1 von 8').waitFor();
+  await noOverflow(page, `${label} Einführung`);
+  await shot(page, `${label}-3-einfuehrung`);
+  await intro.getByRole('button', { name: 'Weiter zum nächsten Schritt' }).click();
+  await intro.getByText('Schritt 2 von 8').waitFor();
+  await intro.getByRole('button', { name: 'Vorheriger Schritt' }).click();
+  await intro.getByText('Schritt 1 von 8').waitFor();
+  await intro.getByRole('button', { name: 'Überspringen' }).click();
   assert.ok((await page.locator('main').innerText()).includes('Nächstes Spiel'), `${label}: Dashboard ohne nächstes Spiel`);
 
   // Alle Bereiche öffnen und prüfen, dass nichts über den Rand läuft.
@@ -287,6 +304,8 @@ async function journey(context: BrowserContext, mode: 'persistent' | 'snapshot',
 try {
   const phone = await browser.newContext({ ...devices['iPhone 14'], defaultBrowserType: undefined as never, acceptDownloads: true, locale: 'de-CH' } as never);
   await journey(phone, 'persistent', 'handy');
+  const tablet = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, acceptDownloads: true, locale: 'de-CH' });
+  await journey(tablet, 'snapshot', 'tablet');
   const desktop = await browser.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true, locale: 'de-CH' });
   await journey(desktop, 'snapshot', 'desktop');
   assert.deepEqual(problems, []);
