@@ -1,5 +1,5 @@
 import type {
-  AdvanceResult, CareerOptions, CareerView, ClubScreen, CompetitionScreen, ContractTerms, DashboardView, FinanceView, LoanInfo, RenewalResult, RenewalView, LiveView, MarketFilter, MarketRow, MatchPreview, MessageView, OfferView, PlayerProfile, ReportView, ScoutingCriteria, ScoutingView, SquadRow, TacticChange, TacticsScreen, TermsCheck, TransferInfo, calendarView,
+  AdvanceResult, FacilityView, WorldClubFilter, WorldClubRow, WorldView, CareerOptions, CareerView, ClubScreen, CompetitionScreen, ContractTerms, DashboardView, FinanceView, LoanInfo, RenewalResult, RenewalView, LiveView, MarketFilter, MarketRow, MatchPreview, MessageView, OfferView, PlayerProfile, ReportView, ScoutingCriteria, ScoutingView, SquadRow, TacticChange, TacticsScreen, TermsCheck, TransferInfo, calendarView,
 } from '@fm/game';
 import type { BoardView, ClubTag, JobsView, ChemistryView, MeasureKind, SkillView, TrainingView } from '@fm/game';
 import type { AbilityKey, SkillCategory } from '@fm/config';
@@ -110,6 +110,10 @@ export interface GameApi {
   automaticLineup(): TacticsScreen;
   captain(id: number): TacticsScreen;
   markRead(ids: readonly number[] | 'all'): MessageView[];
+  world(): WorldView;
+  worldClubs(filter: WorldClubFilter): { rows: readonly WorldClubRow[]; total: number };
+  facilities(): FacilityView[];
+  upgradeFacility(type: string): FacilityView[];
   answerEvent(eventId: number, optionKey: string): MessageView[];
 
   // Zeit und Spieltag

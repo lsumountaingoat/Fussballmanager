@@ -22,6 +22,8 @@ const label = (year: number): string => `${year}/${String((year + 1) % 100).padS
  * Saisonabschluss am Abend des 30. Juni, in der festen Reihenfolge aus docs/02-architektur.md, Abschnitt 4.
  * Danach ist die Welt bereit für den 1. Juli.
  */
+import { aiFacilities } from './facilities.ts';
+import { reviewGoals } from './goals.ts';
 import { evolveRivalries } from './rivalries.ts';
 
 export function closeSeason(sim: SimulationContext): void {
@@ -31,12 +33,14 @@ export function closeSeason(sim: SimulationContext): void {
   sim.step('rivalries', () => evolveRivalries(sim, [...outcomes.values()].map(({ table }) => table), cupFinals(sim)));
   sim.step('loans', () => endLoans(sim));
   sim.step('finance', () => closeSeasonFinance(sim, new Map([...outcomes.values()].flatMap(({ table }) => table.map((r) => [r.clubId, { place: r.position, clubs: table.length }] as const))), runs));
+  sim.step('facilities', () => aiFacilities(sim));
   sim.step('objectives', () => evaluateObjectives(sim, outcomes));
   sim.step('movement', () => moveClubs(sim, outcomes));
   sim.step('reputation', () => updateReputation(sim, outcomes, runs));
   sim.step('manager', () => reviewManagerSeason(sim, outcomes));
   sim.step('board', () => closeBoardSeason(sim));
   sim.step('development', () => storeDevelopment(sim));
+  sim.step('goals', () => reviewGoals(sim));
   sim.step('retirement', () => retirePlayers(sim));
 }
 
@@ -303,6 +307,7 @@ function startCalendar(sim: SimulationContext): void {
   store.archiveWhere('finance_entry', (e) => e.seasonId < seasonId - 1);
   store.archiveWhere('transfer_offer', (o) => !['pending', 'negotiation', 'accepted'].includes(o.status) && o.createdOn < `${seasonId}-07-01`);
   store.archiveWhere('inbox_message', (m) => m.sentOn < `${seasonId - 1}-07-01`);
+  store.archiveWhere('player_career_goal', (g) => g.status !== 'active');
   store.archiveWhere('event', (e) => e.status !== 'open' && e.createdOn < `${seasonId - 1}-07-01`);
   const keptEvents = new Set(world.event.map((e) => e.eventId));
   store.archiveWhere('event_player', (e) => !keptEvents.has(e.eventId));

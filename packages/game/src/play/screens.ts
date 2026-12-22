@@ -1,4 +1,5 @@
 import { ATTRIBUTES, competitionConfig, GOALKEEPING, LEAGUES, MENTAL, PHYSICAL, TECHNICAL, type Attribute, type Formation, type Position } from '@fm/config';
+import { goalViews } from '../simulation/goals.ts';
 import { eventView, type EventView } from '../simulation/events.ts';
 import { allocateInternationalSlots, xpForNextLevel, type MatchRow, type StageRow, type TableRow } from '@fm/engine';
 import { ageOn } from '../calendar-age.ts';
@@ -198,6 +199,8 @@ export interface PlayerProfile {
   readonly club: ClubTag | null; readonly own: boolean; readonly status: string; readonly note: string | null;
   readonly condition: { readonly fitness: number; readonly morale: number; readonly form: number };
   readonly traits: readonly string[];
+  /** Karriereziele, nur bei eigenen Spielern. */
+  readonly goals: readonly { readonly type: string; readonly priority: number; readonly state: 'met' | 'unmet' | 'neutral' }[] | null;
   readonly contract: { readonly weeklySalary: number; readonly start: string; readonly end: string; readonly role: string; readonly releaseClause: number | null; readonly signingBonus: number; readonly appearanceBonus: number; readonly goalBonus: number } | null;
   /** Nur für eigene Spieler. Bei fremden Spielern bleibt die Liste leer, bis Scouting Berichte liefert (Etappe 5). */
   readonly attributes: readonly { readonly group: 'technical' | 'mental' | 'physical' | 'goalkeeping'; readonly attribute: Attribute; readonly value: number }[] | null;
@@ -232,6 +235,7 @@ export function playerProfile(sim: SimulationContext, playerId: number): PlayerP
     club: contract ? clubTag(sim, contract.clubId) : p.youthClubId !== null ? clubTag(sim, p.youthClubId) : null, own, status: a.status, note: a.note,
     condition: { fitness: Math.round(s.fitness), morale: Math.round(s.morale), form: Math.round(s.form) },
     traits: [...sim.store.world.player_trait.filter((t) => t.playerId === playerId)].sort((x, y) => y.strength - x.strength || (x.trait < y.trait ? -1 : 1)).map((t) => t.trait),
+    goals: own ? goalViews(sim, playerId) : null,
     contract: contract ? { weeklySalary: contract.weeklySalary, start: contract.startDate, end: contract.endDate, role: contract.squadRole, releaseClause: contract.releaseClause, signingBonus: contract.signingBonus, appearanceBonus: contract.appearanceBonus, goalBonus: contract.goalBonus } : null,
     attributes: own ? ATTRIBUTES.map((attribute) => ({ group: GROUP_OF.get(attribute)!, attribute, value: Math.round(attributes[attribute]) })) : null,
     seasonStats: stats.map((x) => ({ competition: competitions.get(x.competitionId) ?? '', appearances: x.appearances, starts: x.starts, minutes: x.minutesPlayed, goals: x.goals, assists: x.assists, yellow: x.yellowCards, red: x.redCards, rating: x.appearances === 0 ? null : round1(x.ratingSum / x.appearances) })),

@@ -1,6 +1,8 @@
 import { processCamps, trainingWeek } from './training.ts';
 import { boardWeek } from './board.ts';
 import { eventsDay } from './events.ts';
+import { facilitiesDay } from './facilities.ts';
+import { goalsMonth } from './goals.ts';
 import { derbyAfter, derbyEve } from './rivalries.ts';
 import { jobsDay } from './jobs.ts';
 import { processCourses, savings } from './education.ts';
@@ -64,6 +66,8 @@ export class Simulator {
     aiMarket(sim);
     aiLoans(sim);
     processScouting(sim);
+    facilitiesDay(sim);
+    goalsMonth(sim);
     dailyFinance(sim);
     monthlyDevelopment(sim);
     lateSignings(sim);

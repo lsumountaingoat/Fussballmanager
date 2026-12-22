@@ -1,3 +1,4 @@
+import { goalAppeal } from './goals.ts';
 import { ABILITIES, aiMarketConfig, chemistryConfig, COUNTRY_START, playerConfig, negotiationConfig as cfg, squadPlanningConfig, transferConfig, type SquadGroup } from '@fm/config';
 import {
   canSellFrom, chooseTarget, clubAnswer, contractAppeal, contractEnd, contractYears, GROUPS, marketValue, playerAnswer, roundMoney, sellerMinimum, squadGroupOf, typicalWage, validateTerms, wageDemand,
@@ -83,7 +84,7 @@ export function playerContext(sim: SimulationContext, playerId: number, buyerId:
   const own = sim.store.contractOf.get(playerId);
   const group = groupOf(sim, playerId);
   const better = sim.store.squad.get(buyerId)!.filter((c) => c.playerId !== playerId && groupOf(sim, c.playerId) === group && sim.store.state.get(c.playerId)!.overall > state.overall).length;
-  return { demand: demandFor(sim, playerId, buyerId), overall: state.overall, age: ageOn(player.dateOfBirth, sim.date), loyalty: player.loyalty, clubLevel: levelOf(sim, buyerId), wouldStart: better < squadPlanningConfig.starters[group], leavingClub: own !== undefined && own.clubId !== buyerId, bonus: buyerId === sim.userClubId ? sim.effects.persuasion + (abilityActive(sim, 'transferPersuasion') ? ABILITIES.transferPersuasion.appealBonus : 0) : 0 };
+  return { demand: demandFor(sim, playerId, buyerId), overall: state.overall, age: ageOn(player.dateOfBirth, sim.date), loyalty: player.loyalty, clubLevel: levelOf(sim, buyerId), wouldStart: better < squadPlanningConfig.starters[group], leavingClub: own !== undefined && own.clubId !== buyerId, bonus: (buyerId === sim.userClubId ? sim.effects.persuasion + (abilityActive(sim, 'transferPersuasion') ? ABILITIES.transferPersuasion.appealBonus : 0) : 0) + goalAppeal(sim, playerId, buyerId) };
 }
 
 /** Standardbedingungen, wie die KI sie anbietet und wie der Mensch sie vorgeschlagen bekommt. */

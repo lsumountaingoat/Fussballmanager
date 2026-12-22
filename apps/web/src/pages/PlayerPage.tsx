@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { game } from '../client.ts';
 import { date, money } from '../ui/format.ts';
-import { ATTRIBUTE, ATTRIBUTE_GROUP, ROLE, STATUS, TRAIT } from '../ui/labels.ts';
+import { ATTRIBUTE, ATTRIBUTE_GROUP, GOAL, ROLE, STATUS, TRAIT } from '../ui/labels.ts';
 import { LoanCard, RenewalCard } from './ContractCards.tsx';
 import { TransferTab } from './TransferTab.tsx';
 import { Badge, Card, ClubLink, Loading, Meter, PageTitle, Tabs, Tag, useNav, useView } from '../ui/kit.tsx';
@@ -35,6 +35,10 @@ export function PlayerPage({ id }: { id: number }) {
           <Card title="Rolle und Charakter">
             <p>{p.contract ? ROLE[p.contract.role] : 'Keine Rolle, ohne Verein'}</p>
             <p className="mt-1 text-sm text-muted">{p.traits.length === 0 ? 'Keine auffälligen Eigenschaften' : p.traits.map((t) => TRAIT[t] ?? t).join(', ')}</p>
+            {p.goals && p.goals.length > 0 && (
+              <div className="mt-3"><p className="text-sm font-bold">Karriereziele</p>
+                <ul className="mt-1 space-y-1 text-sm">{p.goals.map((g) => <li key={g.type} className="flex items-center justify-between gap-2"><span>{GOAL[g.type] ?? g.type}{g.priority === 1 ? ' (wichtig)' : ''}</span><Badge tone={g.state === 'met' ? 'good' : g.state === 'unmet' ? 'warn' : 'quiet'}>{g.state === 'met' ? 'erfüllt' : g.state === 'unmet' ? 'offen' : 'unklar'}</Badge></li>)}</ul></div>
+            )}
             {!p.own && <p className="mt-3 text-sm text-muted">Das Potenzial fremder Spieler zeigen Scouting-Berichte im Reiter «Transfer».</p>}
           </Card>
           <Card title="Letzte Leistungen" className="md:col-span-2">

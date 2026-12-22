@@ -10,6 +10,8 @@ import { Matchday } from '../pages/Matchday.tsx';
 import { PlayerPage } from '../pages/PlayerPage.tsx';
 import { FinancePage } from '../pages/FinancePage.tsx';
 import { ChemistryPage } from '../pages/ChemistryPage.tsx';
+import { WorldPage } from '../pages/WorldPage.tsx';
+import { FacilitiesPage } from '../pages/FacilitiesPage.tsx';
 import { TrainingPage } from '../pages/TrainingPage.tsx';
 import { BoardPage } from '../pages/BoardPage.tsx';
 import { JobsPage } from '../pages/JobsPage.tsx';
@@ -29,7 +31,7 @@ const SECTIONS = [
 const FREE_SECTIONS = [['inbox', 'Inbox'], ['jobs', 'Stellen'], ['skills', 'Skilltree']] as const;
 type Section = (typeof SECTIONS)[number][0] | 'jobs' | 'skills';
 
-const sectionOf = (route: Route): Section | null => (route.name === 'player' ? 'squad' : route.name === 'scouting' ? 'transfers' : route.name === 'finance' || route.name === 'board' || route.name === 'training' || route.name === 'chemistry' ? 'club' : route.name === 'calendar' || route.name === 'match' ? null : route.name);
+const sectionOf = (route: Route): Section | null => (route.name === 'player' ? 'squad' : route.name === 'scouting' ? 'transfers' : route.name === 'finance' || route.name === 'board' || route.name === 'training' || route.name === 'chemistry' || route.name === 'facilities' || route.name === 'world' ? 'club' : route.name === 'calendar' || route.name === 'match' ? null : route.name);
 
 const ICON: Record<Section, string> = {
   dashboard: 'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
@@ -159,6 +161,8 @@ export function Game({ view, onHome, onExport, onError }: { view: CareerView; on
             {route.name === 'skills' && <SkillsPage />}
             {route.name === 'training' && <TrainingPage />}
             {route.name === 'chemistry' && <ChemistryPage />}
+            {route.name === 'facilities' && <FacilitiesPage />}
+            {route.name === 'world' && <WorldPage />}
             {route.name === 'calendar' && <CalendarPage />}
             {route.name === 'match' && <Matchday />}
           </main>

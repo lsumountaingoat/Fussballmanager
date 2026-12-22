@@ -7,6 +7,7 @@ import { awardXp, userManager } from './manager.ts';
 import { postMessage, type NewMessage } from './messages.ts';
 import { lastDerby, nextDerby, rivalryOf } from './rivalries.ts';
 import { standingOf } from './competitions.ts';
+import { goalViews } from './goals.ts';
 import { windowOpen } from './transfers.ts';
 import { LEAGUES } from '@fm/config';
 
@@ -119,6 +120,7 @@ function playerFacts(sim: SimulationContext, clubId: number, playerId: number, r
   f.isLeader = store.club.get(clubId)!.captainId === playerId ? 1 : 0;
   f.prospectStrong = 0;
   for (const [name, trait] of Object.entries(TRAITS)) f[name] = store.world.player_trait.find((t) => t.playerId === playerId && t.trait === trait)?.strength ?? 0;
+  for (const g of goalViews(sim, playerId)) f[`goal_${g.type}`] = g.state === 'met' ? 1 : g.state === 'unmet' ? -1 : 0;
   const pot = store.potential.get(playerId);
   f.prospectStrong = pot && f.age <= 18 && pot.hiddenPotential >= 85 ? 1 : 0;
   f.prospects = (store.squad.get(clubId) ?? []).filter((c) => ageOn(store.player.get(c.playerId)!.dateOfBirth, sim.date) <= 21).length;

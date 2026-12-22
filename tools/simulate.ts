@@ -28,6 +28,8 @@ if (db) {
 const { world } = simulator;
 const startPros = world.contract.length;
 let startRivalries = 0;
+let lastSacked = 0;
+const sackedHistory: number[] = [];
 const champions = new Map<string, Set<number>>();
 const talents = new Map<string, number>();
 let lowerCupWinners = 0;
@@ -71,9 +73,13 @@ for (let i = 0; i < seasons; i++) {
   const sacked = world.manager_tenure.filter((t) => t.endReason === 'sacked' && t.endDate !== null && t.endDate > `${year}-06-30`.replace(String(year), String(year - 1)) && t.endDate <= `${year + 1}-06-30`).length;
   const vacant = world.club.filter((c) => c.leagueId !== null && !world.manager_tenure.some((t) => t.clubId === c.clubId && t.endDate === null)).length;
   const jobless = world.manager.filter((m) => m.isUser !== 1 && m.careerStatus === 'unemployed').length;
+  lastSacked = sacked;
   marketLog.push(`   Trainer: ${sacked} Entlassungen von ${leagueClubs} Vereinen, ${vacant} Stellen offen, ${jobless} arbeitslose Trainer`);
   if (i >= 1 && sacked > leagueClubs * 0.2) warn(`T-118 ${year}: ${sacked} Trainerentlassungen bei ${leagueClubs} Vereinen`);
-  if (i >= 1 && sacked < leagueClubs * 0.03) warn(`T-118 ${year}: nur ${sacked} Trainerentlassungen bei ${leagueClubs} Vereinen`);
+  sackedHistory.push(sacked);
+  // Einzelne Jahre schwanken stark (Streuung rund 6 bei Mittel 15): Die Untergrenze gilt für den Schnitt von drei Jahren.
+  const recentSacked = sackedHistory.slice(-3);
+  if (i >= 3 && recentSacked.reduce((a, b) => a + b, 0) / recentSacked.length < leagueClubs * 0.03) warn(`T-118 ${year}: im Schnitt nur ${(recentSacked.reduce((a, b) => a + b, 0) / recentSacked.length).toFixed(1)} Trainerentlassungen in drei Jahren bei ${leagueClubs} Vereinen`);
   if (i >= 1 && vacant > 8) warn(`T-119 ${year}: ${vacant} Stellen sind offen`);
   if (i >= 1 && jobless < 5) warn(`T-119 ${year}: nur ${jobless} arbeitslose Trainer im Markt`);
   const intl = ['diamond_league', 'gold_league'].map((type) => {
@@ -105,6 +111,15 @@ for (let i = 0; i < seasons; i++) {
       if (world.event.filter((e) => e.status === 'open').length > 8) warn(`T-143 ${year}: mehr als 8 offene Ereignisse`);
     }
   }
+  // 7C: Einrichtungen und Ziele
+  const levels = world.club_facility.map((f) => f.level);
+  const meanLevel = levels.reduce((x, y) => x + y, 0) / levels.length;
+  if (meanLevel < 2 || meanLevel > 7) warn(`T-151 ${year}: mittlere Stufe der Einrichtungen ${meanLevel.toFixed(2)}`);
+  if (i >= 1 && levels.filter((l) => l >= 10).length > levels.length * 0.15) warn(`T-151 ${year}: zu viele Einrichtungen auf Stufe 10`);
+  const withGoal = new Set(world.player_career_goal.filter((g) => g.status === 'active').map((g) => g.playerId));
+  const without = world.contract.filter((c) => c.status === 'active' && !withGoal.has(c.playerId)).length;
+  if (without > world.contract.length * 0.08) warn(`T-152 ${year}: ${without} Profis ohne Karriereziel`);
+  marketLog.push(`   Einrichtungen Ø ${meanLevel.toFixed(2)}, Ziele erreicht ${world.player_career_goal.filter((g) => g.status === 'reached').length}, ohne Ziel ${without}`);
   if (rescues > world.club.length * 0.06) warn(`T-87 ${year}: ${rescues} Vereine mussten gerettet werden`);
   if (i >= 5 && (statuses.get('veryStable') ?? 0) < world.club.length * 0.1) warn(`T-88 ${year}: kaum Vereine mit sehr stabilen Finanzen`);
   rescueHistory.push(rescues);
@@ -167,6 +182,7 @@ for (let i = 0; i < seasons; i++) {
     `${year}/${String((year + 1) % 100).padStart(2, '0')} ${seconds.toFixed(1)}s (Speichern ${(saving / 1000).toFixed(1)}s)  Tore ${goals.toFixed(2)}  ${share((d) => d > 0)}/${share((d) => d === 0)}/${share((d) => d < 0)}  Verletzte/Kader ${mean(injured).toFixed(1)}`,
     ` 90+: ${elite} (max ${best})  Alter ${mean(ages).toFixed(1)}  Torschütze ${topScorer}  Punkte ${spread.join(' ')}  Profis ${proCount}  frei ${world.player.filter((p) => p.careerStatus === 'free_agent').length}`,
   );
+  console.log(`   Trainer: ${lastSacked} Entlassungen`);
   console.log(marketLog.at(-1));
   console.log(`   Overall ${[...averages].map(([k, v]) => `${k.replace('england', 'E').replace('germany', 'D').replace('switzerland', 'CH').replace('spain', 'ES')} ${v.toFixed(1)}`).join('  ')}`);
 }

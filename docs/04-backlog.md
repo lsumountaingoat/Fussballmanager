@@ -116,9 +116,9 @@ Die tägliche Speicherung ist fertig und in Node getestet. Im Browser läuft sie
 | 7.4 | ✅ Mindestens 60 Ereignisse, davon 8 seltene | Master 23, 26 |
 | 7.5 | ✅ Interviews mit Folgen | Master 24 |
 | 7.6 | ✅ Rivalitäten, die sich verändern, und Derbys | Master 25 |
-| 7.7 | Einrichtungen ausbauen, Jugendakademie | Master 19, 28 |
-| 7.8 | Karriereziele und Wechselwünsche der Spieler | Master 13 |
-| 7.9 | Weltseiten: Länder, Ligen, Vereine, Spieler, Geschichte | UI 14 |
+| 7.7 | ✅ Einrichtungen ausbauen, Jugendakademie | Master 19, 28 |
+| 7.8 | ✅ Karriereziele und Wechselwünsche der Spieler | Master 13 |
+| 7.9 | ✅ Weltseiten: Länder, Ligen, Vereine, Spieler, Geschichte | UI 14 |
 
 ## Etappe 8: Feinschliff
 

@@ -167,6 +167,13 @@ Die Zielwerte sind Startwerte. Änderungen werden in `01-entscheidungen.md` begr
 | T-139 | Derby: mehr Zuschauer, Fans nach Sieg und Niederlage, Moral am Vorabend, Rivalität wächst | ja |
 | T-140 | Jahresende: Rivalitäten verblassen bis zum Sockel, Titelrennen schaffen neue, höchstens 3 | ja |
 | T-141 | `checkWorld` bleibt nach Ereignissen und Rivalitäten leer | ja |
+| T-144 | Ausbau: Kosten gebucht, Bauzeit, Stufe steigt, Stadion wächst, Regeln (doppelt, parallel, Kasse) | ja |
+| T-145 | KI baut aus, nie über die Decke des Rufs, `checkWorld` leer | ja |
+| T-146 | Ziele werden aus der Lage bewertet, wirken auf die Anziehungskraft, Profil zeigt eigene Ziele, fremde nicht | ja |
+| T-147 | Erreichte Ziele abgehakt und ersetzt, nie zwei gleiche aktive Ziele | ja |
+| T-148 | Ziel-Ereignisse und Ziel-Status bleiben gültig über eine Saison | ja |
+| T-149 | Weltseiten: Länder, 12 Ligen, Vereinsdatenbank mit Filtern, Geschichte, ohne Potenzial | ja |
+| T-150 | Speichern und Laden mit laufendem Ausbau ergibt dieselbe Welt | ja |
 | B-10 | Browser: alle Bereiche, Profil, Taktik, Spieltag mit Wechsel, Bericht, Neustart, Export, Import, zweiter Tab (Handy und Computer) | besteht |
 
 ## 6. Managertypen für den Release-Test

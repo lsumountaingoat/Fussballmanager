@@ -183,6 +183,9 @@ const api: { [M in keyof GameApi]: (...args: Parameters<GameApi[M]>) => Promise<
   async calendar() { return session().calendar(); },
   async competitions(key) { return session().competitions(key); },
   async inbox() { return session().inbox(); },
+  async world() { return session().world(); },
+  async worldClubs(filter) { return session().worldClubs(filter); },
+  async facilities() { return session().facilities(); },
   async tactics() { return session().tactics(); },
   async preview() { return session().preview(); },
 
@@ -233,6 +236,7 @@ const api: { [M in keyof GameApi]: (...args: Parameters<GameApi[M]>) => Promise<
   automaticLineup: () => change((s) => s.automaticLineup()),
   captain: (id) => change((s) => s.captain(id)),
   markRead: (ids) => change((s) => s.markRead(ids)),
+  upgradeFacility: (type) => change((s) => s.upgradeFacility(type)),
   answerEvent: (eventId, optionKey) => change((s) => s.answerEvent(eventId, optionKey)),
 
   advance: (days) => change((s) => s.advance(days)),

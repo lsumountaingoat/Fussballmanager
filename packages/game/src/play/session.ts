@@ -12,6 +12,9 @@ import { acceptCounterTerms, answerClub, answerIncoming, makeOffer, submitTerms,
 import { loanInfo, type LoanInfo } from './loans.ts';
 import { borrowPlayer, lendPlayer } from '../simulation/loans.ts';
 import { unlockSkill, useAbility } from '../simulation/manager.ts';
+import { FacilityError, startUpgrade } from '../simulation/facilities.ts';
+import { worldClubs, worldView, type WorldClubFilter, type WorldClubRow, type WorldView } from './world.ts';
+import { facilityViews, type FacilityView } from './facilities.ts';
 import { EventError, resolveEvent } from '../simulation/events.ts';
 import { skillView, type SkillView } from './skills.ts';
 import { boardView, jobsView, type BoardView, type JobsView } from './career-views.ts';
@@ -207,6 +210,14 @@ export class GameSession {
   answerEvent(eventId: number, optionKey: string): MessageView[] {
     try { resolveEvent(this.sim, eventId, optionKey, false); } catch (error) { if (error instanceof EventError) throw new PlayError(error.message); throw error; }
     return this.#saved(this.inbox());
+  }
+
+  world(): WorldView { return worldView(this.sim); }
+  worldClubs(filter: WorldClubFilter): { rows: readonly WorldClubRow[]; total: number } { return worldClubs(this.sim, filter); }
+  facilities(): FacilityView[] { return facilityViews(this.sim); }
+  upgradeFacility(type: string): FacilityView[] {
+    try { startUpgrade(this.sim, type); } catch (error) { if (error instanceof FacilityError) throw new PlayError(error.message); throw error; }
+    return this.#saved(this.facilities());
   }
 
   markRead(ids: readonly number[] | 'all'): MessageView[] {

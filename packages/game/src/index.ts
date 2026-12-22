@@ -30,3 +30,5 @@ export { type TrainingView, type ChemistryView } from './play/training.ts';
 export { boardView, jobsView, type BoardView, type JobsView, type ObjectiveLine, type VacancyView, type OfferLine, type ApplicationLine } from './play/career-views.ts';
 export { JobError } from './simulation/jobs.ts';
 export { EducationError } from './simulation/education.ts';
+export * from './play/facilities.ts';
+export * from './play/world.ts';

@@ -3,6 +3,8 @@ import { calendarConfig, competitionConfig } from './competition.ts';
 import { financeConfig } from './finance.ts';
 import { developmentConfig } from './development.ts';
 import { eventRules, interviewConfig, rivalryConfig } from './events.ts';
+import { facilityConfig } from './facilities.ts';
+import { goalConfig } from './goals.ts';
 import { fitnessConfig, injuryConfig, suspensionConfig } from './incidents.ts';
 import { managerConfig } from './manager.ts';
 import { economyConfig, transferConfig } from './market.ts';
@@ -31,6 +33,8 @@ export const gameBalanceConfig = {
   injury: injuryConfig,
   fitness: fitnessConfig,
   suspension: suspensionConfig,
+  facilities: facilityConfig,
+  goals: goalConfig,
   events: eventRules,
   interview: interviewConfig,
   rivalry: rivalryConfig,
@@ -50,6 +54,8 @@ export * from './board.ts';
 export * from './competition.ts';
 export * from './development.ts';
 export * from './events.ts';
+export * from './facilities.ts';
+export * from './goals.ts';
 export * from './finance.ts';
 export * from './incidents.ts';
 export * from './manager.ts';

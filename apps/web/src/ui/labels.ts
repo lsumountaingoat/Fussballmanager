@@ -17,6 +17,7 @@ export const PHILOSOPHY: Record<ClubStrategy, string> = {
   trainingClub: 'Ausbildungsverein', thrifty: 'Sparsamer Verein', ambitious: 'Ambitionierter Verein', traditional: 'Traditionsverein', wealthy: 'Wohlhabender Verein', international: 'International ausgerichteter Verein',
 };
 export const ROLE: Record<string, string> = { team_leader: 'Teamleader', leader: 'Führungsspieler', regular: 'Stammspieler', rotation: 'Rotation', backup: 'Ergänzung', talent: 'Talent' };
+export const GOAL: Record<string, string> = { regular_starter: 'Stammspieler werden', higher_league: 'In einer höheren Liga spielen', international: 'International spielen', more_salary: 'Mehr verdienen', win_title: 'Einen Titel gewinnen', home_club: 'Beim Heimatverein spielen', retire: 'Karriere beenden' };
 export const TRAIT: Record<string, string> = {
   ambitious: 'ehrgeizig', loyal: 'loyal', teamplayer: 'Teamplayer', egoistic: 'egoistisch', professional: 'professionell', sensitive: 'sensibel', leader: 'führungsstark', money_driven: 'geldorientiert', disciplined: 'diszipliniert', unpredictable: 'unberechenbar', grounded: 'bodenständig',
 };
@@ -74,7 +75,7 @@ export const OFFER_TYPE: Record<string, string> = { permanent: 'Kauf', free: 'ab
 export const OFFER_STATUS: Record<string, string> = { pending: 'wartet auf Antwort', negotiation: 'in Verhandlung', accepted: 'Verein einverstanden', rejected: 'abgelehnt', completed: 'abgeschlossen', cancelled: 'beendet' };
 export const OFFER_NEEDS: Record<string, string> = { club: 'Der Verein hat ein Gegenangebot gemacht.', terms: 'Jetzt geht es um den Vertrag.', confirm: 'Der Spieler fordert mehr Lohn.', incoming: 'Ein Verein will einen deiner Spieler.' };
 export const FINANCE_TYPE: Record<string, string> = {
-  events: 'Ereignisse',
+  events: 'Ereignisse', investment: 'Investitionen',
   tv: 'Fernsehgelder', sponsoring: 'Sponsoring', merchandising: 'Fanartikel', prizeMoney: 'Preisgelder', tickets: 'Eintritte', transfers: 'Transfers', investor: 'Investor',
   playerWages: 'Spielerlöhne', staffWages: 'Löhne Stab', bonuses: 'Prämien', stadium: 'Stadion', scouting: 'Scouting', training: 'Training', youthAcademy: 'Jugendakademie', facilities: 'Anlagen', trainingCamp: 'Trainingslager', teamEvent: 'Teammassnahmen', owner: 'Ausschüttung Eigner', debt: 'Schuldendienst',
 };

@@ -171,6 +171,17 @@ export const EVENT_DEFS: readonly EventDef[] = [
     [o('together', 'Gemeinsam trainieren lassen', { playerMorale: 3, squadMorale: 1 }), o('ignore', 'Nicht nötig', {})], 'ignore'),
   ev('trainingFight', 'player', Q, 4, 3, [['relation', '<', -40]], [['hostility', 0.02, 2]], '{p} und {q} gehen aufeinander los', 'Im Training ist es zwischen {p} und {q} handgreiflich geworden.',
     [o('punish', 'Beide bestrafen', { playerMorale: -6, squadMorale: 2, relationship: 4 }), o('peace', 'Friedensgespräch', { relationship: 8 }, fail(0.4, 'Die beiden sind nicht zu versöhnen.', { playerMorale: -8, squadMorale: -3})), o('ignore', 'Weghören', { squadMorale: -4, relationship: -8 })], 'ignore', { cooldownDays: 90 }),
+  // Karriereziele (Master 13): Wer sein Ziel im Verein nicht erreicht, spricht es an.
+  ev('goalHigherLeague', 'player', P, 2, 4, [['goal_higher_league', '<', 0], ['squadRank', '<=', 14]], [['unhappy', 0.03, 1]], '{p} will in einer höheren Liga spielen', '{p} sieht in diesem Verein keine Zukunft für sein Ziel, in der obersten Liga zu spielen.',
+    [o('promise', 'Eine Perspektive aufzeigen', { playerMorale: 6 }, fail(0.3, 'Er glaubt nicht an das Versprechen.', { playerMorale: -7 })), o('explain', 'Geduld verlangen', { playerMorale: 1 }), o('dismiss', 'Abweisen', { playerMorale: -6 })], 'explain', { cooldownDays: 150 }),
+  ev('goalTitle', 'player', P, 2, 4, [['goal_win_title', '<', 0], ['age', '>=', 28], ['squadRank', '<=', 14]], [['unhappy', 0.03, 1]], '{p} will Titel gewinnen', '{p} fürchtet, seine Karriere ohne Titel zu beenden, und fragt nach den Zielen des Vereins.',
+    [o('promise', 'Grosse Ziele nennen', { playerMorale: 6 }, fail(0.35, 'Die Ziele wirken unglaubwürdig.', { playerMorale: -6 })), o('explain', 'Realistisch bleiben', { playerMorale: 0 })], 'explain', { cooldownDays: 150 }),
+  ev('goalInternational', 'player', P, 2, 4, [['goal_international', '<', 0], ['squadRank', '<=', 10]], [['unhappy', 0.03, 1]], '{p} träumt vom internationalen Fussball', '{p} möchte in der Diamond oder Gold League spielen.',
+    [o('promise', 'Qualifikation als Ziel setzen', { playerMorale: 5, board: -1 }), o('explain', 'Geduld verlangen', { playerMorale: 0 }), o('allow', 'Wechsel in Aussicht stellen', { playerMorale: 8, playerValuePct: 2 })], 'explain', { cooldownDays: 150 }),
+  ev('goalHome', 'player', P, 1, 3, [['goal_home_club', '<', 0], ['age', '>=', 30]], [], '{p} denkt an die Rückkehr in die Heimat', '{p} möchte seine Karriere dort beenden, wo sie angefangen hat.',
+    [o('talk', 'Ein Abschiedsgespräch führen', { playerMorale: 4 }), o('ignore', 'Nichts unternehmen', { playerMorale: -3 })], 'ignore', { cooldownDays: 200 }),
+  ev('goalSalary', 'player', P, 2, 5, [['goal_more_salary', '<', 0], ['squadRank', '<=', 16]], [['unhappy', 0.02, 1]], '{p} findet sein Gehalt zu niedrig', '{p} vergleicht seinen Lohn mit dem, was er sich vorstellt.',
+    [o('raise', 'Lohn um 8 % erhöhen', { playerWagePct: 8, playerMorale: 7 }), o('explain', 'Auf die Vertragslage verweisen', { playerMorale: -2 })], 'explain', { cooldownDays: 150 }),
   // ───────── Vereinsereignisse ─────────
   ev('fanProtest', 'club', C, 3, 6, [['fans', '<', 48]], [['fanLow', 0.04, 3], ['lossStreak', 0.3, 1]], 'Fans protestieren', 'Ein Teil der Anhänger demonstriert vor dem Stadion gegen die Lage im Verein.',
     [o('meet', 'Mit den Fans reden', { fans: 6, cash: -0.002, mediaRep: 1 }), o('statement', 'Stellungnahme abgeben', { fans: 2, mediaRep: -1 }), o('ignore', 'Ignorieren', { fans: -5, board: -2 })], 'ignore'),

@@ -1,3 +1,4 @@
+import { chooseGoal } from './goals.ts';
 import {
   ATTRIBUTES, GOALKEEPING, MENTAL, OVERALL_WEIGHTS, PHYSICAL, playerConfig, POSITION_PAIRS, TECHNICAL, worldConfig, developmentConfig,
   type Attribute, type AttributeGroup, type NationConfig, type Position, type PotentialClass,
@@ -208,12 +209,7 @@ export class PlayerFactory {
 
   #addGoal(playerId: number, spec: PlayerSpec, c: { ambition: number; loyalty: number }, rng: Rng): void {
     const { age } = spec;
-    const type =
-      age <= 21 ? 'regular_starter'
-      : age >= 34 ? (rng.chance(0.4) ? 'retire' : 'home_club')
-      : age >= 30 ? (c.loyalty > 60 ? 'home_club' : rng.chance(0.6) ? 'win_title' : 'more_salary')
-      : c.ambition > 65 ? (spec.overall >= 64 ? 'international' : 'higher_league')
-      : rng.chance(0.4) ? 'more_salary' : 'regular_starter';
+    const type = chooseGoal(age, spec.overall, c, rng);
     this.#world.player_career_goal.push({ goalId: this.#nextGoalId++, playerId, type, priority: c.ambition > 60 ? 1 : 2, status: 'active', createdOn: spec.appearsOn });
   }
 }
