@@ -125,6 +125,11 @@ Die Zielwerte sind Startwerte. Änderungen werden in `01-entscheidungen.md` begr
 | T-92 | Speichern und Laden mit laufender Leihe ergibt dieselbe Welt | ja |
 | T-93 | Verlängerung: Zusage, Gegenforderung bei zu tiefem Lohn, neue Laufzeit ab dem alten Ende | ja |
 | T-95 | Simulation: ab Saison 2 mindestens 10 Leihen je Saison | ja |
+| T-96 | XP: jedes Ereignis einmal, Level wächst mit XP, Skillpunkte folgen dem Level | ja |
+| T-97 | Skill freischalten: Reihenfolge, Mindestlevel, Punkte, nicht doppelt | Fehlermeldung mit Grund |
+| T-98 | Alle 35 Stufen haben eine Wirkung, ohne Stufen keine, Transfer-Hebel wirken auf Verhandlung | ja |
+| T-99 | Aktive Fähigkeiten: nur mit Stufe, Abklingzeit, Wirkung auf Moral | ja |
+| T-100 | Saison: XP und Reputation (1 bis 100), Speichern und Laden ergibt dieselbe Welt, `checkWorld` leer | ja |
 | B-10 | Browser: alle Bereiche, Profil, Taktik, Spieltag mit Wechsel, Bericht, Neustart, Export, Import, zweiter Tab (Handy und Computer) | besteht |
 
 ## 6. Managertypen für den Release-Test

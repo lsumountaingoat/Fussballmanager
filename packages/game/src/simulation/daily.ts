@@ -20,7 +20,8 @@ export function recoverPlayers(sim: SimulationContext): void {
     if (state.fitness >= 100 || sim.injuries.has(state.playerId)) continue;
     const contract = store.contractOf.get(state.playerId);
     const player = store.player.get(state.playerId)!;
-    state.fitness = recover(state.fitness, ageOn(player.dateOfBirth, sim.date), contract ? store.facilities.get(contract.clubId)!['medical']! : 3);
+    const recovered = recover(state.fitness, ageOn(player.dateOfBirth, sim.date), contract ? store.facilities.get(contract.clubId)!['medical']! : 3);
+    state.fitness = contract?.clubId === sim.userClubId ? Math.min(100, state.fitness + (recovered - state.fitness) * (1 + sim.effects.recovery)) : recovered;
     store.touch('player_state', state);
   }
 }
@@ -35,7 +36,7 @@ export function trainingInjuries(sim: SimulationContext): void {
     for (const { playerId } of squad) {
       if (sim.injuries.has(playerId)) continue;
       const player = store.player.get(playerId)!;
-      const risk = injuryConfig.perTrainingWeek * injuryRiskFactor(ageOn(player.dateOfBirth, sim.date), player.injuryProneness, store.state.get(playerId)!.fitness, medical);
+      const risk = injuryConfig.perTrainingWeek * injuryRiskFactor(ageOn(player.dateOfBirth, sim.date), player.injuryProneness, store.state.get(playerId)!.fitness, medical) * (clubId === sim.userClubId ? 1 - sim.effects.injuryReduction : 1);
       if (rng.chance(round(risk, 8))) injure(sim, playerId, drawInjury(medical, rng), null);
     }
   }
@@ -49,6 +50,12 @@ function playingTimeShare(sim: SimulationContext, player: PlayerRow): number {
   // Reservevereine spielen ausserhalb der Simulation, zu Saisonbeginn fehlen noch Minuten.
   if (matches < developmentConfig.realMinutesFromMatch) return assumed[contract.squadRole]!;
   return Math.min(1, (sim.minutes.get(player.playerId) ?? 0) / (90 * matches));
+}
+
+/** Skills des Managers im Training: Entwicklungstempo für alle Spieler des eigenen Vereins, dazu ein Zuschlag für Junge. */
+function trainingBoost(sim: SimulationContext, clubId: number | null | undefined, age: number): number {
+  if (clubId !== sim.userClubId) return 1;
+  return 1 + sim.effects.devSpeed + (age <= 21 ? sim.effects.youthBoost : 0);
 }
 
 /** Am 28. jedes Monats: ein Zwölftel der Saisonentwicklung für alle aktiven und künftigen Profis, dazu neue Marktwerte. */
@@ -66,7 +73,7 @@ export function monthlyDevelopment(sim: SimulationContext): void {
     const age = ageOn(player.dateOfBirth, sim.date);
     const progress = monthlyProgress({
       position: player.primaryPosition, attributes: row as Record<Attribute, number>, limits: store.limits.get(playerId)!, hiddenPotential: hidden.hiddenPotential, developmentRate: hidden.developmentRate, declineRate: hidden.declineRate, peakAge: hidden.peakAge, age,
-      training: !facilities ? 1 : player.careerStatus === 'youth' ? trainingQuality(facilities['youthAcademy']!, facilities['coachingStaff']!) : trainingQuality(facilities['trainingCentre']!, facilities['coachingStaff']!),
+      training: (!facilities ? 1 : player.careerStatus === 'youth' ? trainingQuality(facilities['youthAcademy']!, facilities['coachingStaff']!) : trainingQuality(facilities['trainingCentre']!, facilities['coachingStaff']!)) * trainingBoost(sim, contract?.clubId ?? player.youthClubId, age),
       playingTimeShare: playingTimeShare(sim, player), morale: state.morale, professionalism: player.professionalism, seasonFactor: seasonFactor(sim.rng('development', sim.seasonId, playerId)),
     });
     if (progress) {

@@ -126,6 +126,14 @@ async function journey(context: BrowserContext, mode: 'persistent' | 'snapshot',
   await page.getByRole('heading', { name: 'Letzte Buchungen' }).waitFor();
   await noOverflow(page, `${label} Finanzen`);
   await shot(page, `${label}-4-finanzen`);
+  // Skilltree: eine Stufe freischalten, danach ist sie als frei markiert.
+  await section(page, 'Verein');
+  await page.getByRole('button', { name: 'Skilltree', exact: true }).click();
+  await page.getByRole('heading', { name: 'Skilltree' }).waitFor();
+  await noOverflow(page, `${label} Skilltree`);
+  const unlock = page.getByRole('button', { name: /freischalten/ }).and(page.locator(':not([disabled])')).first();
+  if (await unlock.count() > 0) { await unlock.click(); await page.getByText('frei', { exact: true }).first().waitFor(); }
+  await shot(page, `${label}-4-skilltree`);
 
   // Spielerprofil mit allen sechs Bereichen.
   await section(page, 'Kader');

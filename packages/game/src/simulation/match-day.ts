@@ -1,4 +1,5 @@
-import { chemistryConfig, injuryConfig, matchConfig, suspensionConfig, type Attribute, type Formation, type Mentality, type PlayingStyle } from '@fm/config';
+import { abilityActive, matchXp } from './manager.ts';
+import { ABILITIES, chemistryConfig, injuryConfig, matchConfig, suspensionConfig, type Attribute, type Formation, type Mentality, type PlayingStyle } from '@fm/config';
 import { FORMATION_SLOTS } from '@fm/config';
 import {
   chemistryTarget, fitnessFactor, nextChemistry, nextForm, nextMorale, overallAt, round, selectLineup, shiftMentality, simulateMatch,
@@ -98,7 +99,8 @@ function buildTeam(sim: SimulationContext, match: MatchRow, clubId: number, oppo
   // Die KI passt die Grundhaltung dem Kräfteverhältnis an. Wer selbst führt, bestimmt sie.
   const mentality = humanCoach === null ? shiftMentality(tactic.mentality, gap > adaptFromGap ? 1 : gap < -adaptFromGap ? -1 : 0) : tactic.mentality;
   return {
-    clubId, tactic: { ...tactic, mentality }, chemistry: row.chemistry, familiarity: store.world.tactic_familiarity.find((f) => f.clubId === clubId && f.formation === tactic.formation)?.value ?? 20,
+    clubId, tactic: { ...tactic, mentality }, chemistry: clubId === sim.userClubId ? Math.min(100, row.chemistry * (1 + sim.effects.chemistryBoost + (abilityActive(sim, 'intensiveAnalysis') ? ABILITIES.intensiveAnalysis.chemistryBoost : 0))) : row.chemistry,
+    ...(clubId === sim.userClubId && sim.effects.halftimeRecovery > 0 ? { halftimeRecovery: sim.effects.halftimeRecovery } : {}), familiarity: store.world.tactic_familiarity.find((f) => f.clubId === clubId && f.formation === tactic.formation)?.value ?? 20,
     medicalLevel: store.facilities.get(clubId)!['medical']!, tacticalRisk: profile.tacticalRisk, lineup, bench, aiCoach: humanCoach ?? true,
   };
 }
@@ -156,6 +158,10 @@ function record(sim: SimulationContext, match: MatchRow, result: MatchResult, co
     const against = clubId === match.homeClubId ? result.awayGoals : result.homeGoals;
     serveSuspensions(sim, clubId, competitionId);
     afterMatch(sim, clubId, own > against ? 'win' : own < against ? 'loss' : 'draw', lines);
+    if (clubId === sim.userClubId) {
+      const pens = clubId === match.homeClubId ? (match.homePenalties ?? 0) - (match.awayPenalties ?? 0) : (match.awayPenalties ?? 0) - (match.homePenalties ?? 0);
+      matchXp(sim, match.matchId, own > against || (own === against && pens > 0) ? 'win' : own < against || (own === against && pens < 0) ? 'loss' : 'draw');
+    }
   }
   for (const line of result.players) recordPlayer(sim, match, line, competitionId);
   if (sim.userClubId !== 0 && (match.homeClubId === sim.userClubId || match.awayClubId === sim.userClubId)) userBonuses(sim, match, result.players);
@@ -224,8 +230,11 @@ function afterMatch(sim: SimulationContext, clubId: number, outcome: 'win' | 'dr
     const line = lines.get(contract.playerId);
     if (line) state.fitness = line.fitnessAfter;
     state.form = nextForm(state.form, line && line.minutes >= matchConfig.playerRating.minMinutes ? line.rating : null);
-    if (!sim.injuries.has(contract.playerId)) state.morale = nextMorale(state.morale, outcome, line?.minutes ?? 0, contract.squadRole);
-    state.integration = Math.min(100, state.integration + (line ? chemistryConfig.integrationPerMatch : 1));
+    if (!sim.injuries.has(contract.playerId)) {
+      const next = nextMorale(state.morale, outcome, line?.minutes ?? 0, contract.squadRole);
+      state.morale = clubId === sim.userClubId ? round(Math.min(100, Math.max(0, state.morale + moraleDelta(sim, next - state.morale, outcome, line?.minutes ?? 0))), 1) : next;
+    }
+    state.integration = Math.min(100, state.integration + (line ? chemistryConfig.integrationPerMatch : 1) * (clubId === sim.userClubId ? 1 + sim.effects.integrationSpeed : 1));
     store.touch('player_state', state);
   }
   for (const line of lines.values()) {
@@ -240,16 +249,31 @@ function afterMatch(sim: SimulationContext, clubId: number, outcome: 'win' | 'dr
   for (const f of store.world.tactic_familiarity) {
     if (f.clubId !== clubId) continue;
     const played = f.formation === tactic.formation;
-    f.value = round(played ? Math.min(chemistryConfig.familiarityMax, f.value + chemistryConfig.familiarityPerMatch) : Math.max(0, f.value - chemistryConfig.otherFormationLoss), 1);
+    f.value = round(played ? Math.min(chemistryConfig.familiarityMax, f.value + chemistryConfig.familiarityPerMatch * (clubId === sim.userClubId ? 1 + sim.effects.familiarityGain : 1)) : Math.max(0, f.value - chemistryConfig.otherFormationLoss), 1);
     if (played) familiarity = f.value;
     store.touch('tactic_familiarity', f);
   }
   const states = squad.map((c) => store.state.get(c.playerId)!);
+  const previous = row.chemistry;
   row.chemistry = nextChemistry(row.chemistry, chemistryTarget({
     relationshipSum: sim.relationshipSum.get(clubId) ?? 0, squadSize: squad.length, integration: states.map((s) => s.integration), morale: states.map((s) => s.morale), familiarity,
     leadership: squad.filter((c) => c.squadRole === 'team_leader' || c.squadRole === 'leader').map((c) => store.attributes.get(c.playerId)!.leadership),
   }));
+  if (clubId === sim.userClubId && sim.effects.chemistryRate > 0) row.chemistry = round(Math.min(100, Math.max(0, previous + (row.chemistry - previous) * (1 + sim.effects.chemistryRate))), 1);
   store.touch('club_tactic', row);
+}
+
+/**
+ * Moralveränderung des Spieler-Vereins nach einem Spiel: Gewinne wachsen mit Führung, Rückschläge nach Niederlagen
+ * werden durch Medienarbeit gedämpft, harte Entscheidungen (Bank) durch Führung.
+ */
+function moraleDelta(sim: SimulationContext, delta: number, outcome: 'win' | 'draw' | 'loss', minutes: number): number {
+  const fx = sim.effects;
+  if (delta >= 0) return delta * (1 + fx.moraleGain);
+  let relief = 0;
+  if (outcome === 'loss') relief += fx.pressureRelief;
+  if (minutes === 0) relief += fx.hardDecisions;
+  return delta * (1 - Math.min(0.6, relief));
 }
 
 /** Ereignisse und Einzelwerte, nur für Spiele des eigenen Vereins (E-22). */

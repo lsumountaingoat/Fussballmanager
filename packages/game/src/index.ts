@@ -23,3 +23,5 @@ export * from './play/market.ts';
 export { LoanError, borrowPlayer, lendPlayer, whyNotLoan, endLoans, loanedOutWages } from './simulation/loans.ts';
 export { checkRenewal, renewContract, renewalView, type RenewalResult, type RenewalView } from './simulation/renewal.ts';
 export { loanInfo, type LoanInfo } from './play/loans.ts';
+export { skillView, type SkillView, type SkillStageView, type AbilityView } from './play/skills.ts';
+export { ManagerError } from './simulation/manager.ts';

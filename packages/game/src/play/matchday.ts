@@ -1,5 +1,5 @@
-import { FORMATION_SLOTS, injuryConfig, matchConfig, type Formation, type Mentality, type Position, type PlayingStyle } from '@fm/config';
-import { LiveMatch, type Instructions, type LiveSnapshot, type MatchEvent, type MatchResult, type MatchRow, type MatchTeam, type Side, type Tactic } from '@fm/engine';
+import { FORMATION_SLOTS, SQUAD_GROUPS, injuryConfig, matchConfig, type Formation, type Mentality, type Position, type PlayingStyle } from '@fm/config';
+import { squadGroupOf, LiveMatch, type Instructions, type LiveSnapshot, type MatchEvent, type MatchResult, type MatchRow, type MatchTeam, type Side, type Tactic } from '@fm/engine';
 
 import { deciderOf, standingOf } from '../simulation/competitions.ts';
 import type { SimulationContext } from '../simulation/context.ts';
@@ -138,6 +138,8 @@ export interface MatchPreview {
   readonly absent: readonly { readonly name: string; readonly note: string }[];
   readonly warnings: readonly string[];
   readonly coach: boolean;
+  /** Tiefenanalyse (Manager-Skill Taktik Stufe 5): Mannschaftsteile des Gegners im Vergleich, sonst null. */
+  readonly analysis: readonly { readonly group: string; readonly mine: number; readonly theirs: number }[] | null;
 }
 
 /** Hinweise vor dem Anpfiff. Dieselben Regeln wie die Taktikseite. */
@@ -152,6 +154,15 @@ export function lineupWarnings(lineup: LineupView): string[] {
   if (lineup.bench.length < matchConfig.benchSize) out.push(`Die Bank hat nur ${lineup.bench.length} von ${matchConfig.benchSize} Spielern.`);
   if (!lineup.bench.some((p) => p.natural === 'TW')) out.push('Es sitzt kein Ersatztorwart auf der Bank.');
   return out;
+}
+
+/** Durchschnittliche Spielstärke der besten Spieler je Mannschaftsteil, eigener Verein gegen Gegner. */
+function groupStrengths(sim: SimulationContext, mineId: number, theirsId: number): { group: string; mine: number; theirs: number }[] {
+  const average = (clubId: number, group: string): number => {
+    const list = (sim.store.squad.get(clubId) ?? []).map((c) => ({ g: squadGroupOf(sim.store.player.get(c.playerId)!.primaryPosition), o: sim.store.state.get(c.playerId)!.overall })).filter((x) => x.g === group).map((x) => x.o).sort((a, b) => b - a).slice(0, 2);
+    return list.length === 0 ? 0 : Math.round(list.reduce((a, b) => a + b, 0) / list.length);
+  };
+  return (Object.keys(SQUAD_GROUPS) as string[]).map((group) => ({ group, mine: average(mineId, group), theirs: average(theirsId, group) }));
 }
 
 export function previewMatch(sim: SimulationContext, match: MatchRow, coach: boolean): MatchPreview {
@@ -171,6 +182,7 @@ export function previewMatch(sim: SimulationContext, match: MatchRow, coach: boo
     mine: { ...clubTag(sim, sim.userClubId), position: leaguePosition(sim, sim.userClubId), form: recentForm(sim, sim.userClubId) },
     theirs: { ...clubTag(sim, opponentId), position: leaguePosition(sim, opponentId), form: recentForm(sim, opponentId), tactic: tacticView(sim, opponentId), keyPlayers: key, absent: absence(opponentId) },
     tactic: tacticView(sim, sim.userClubId), lineup, absent: absence(sim.userClubId), warnings: lineupWarnings(lineup), coach,
+    analysis: sim.effects.deepAnalysis > 0 ? groupStrengths(sim, sim.userClubId, opponentId) : null,
   };
 }
 

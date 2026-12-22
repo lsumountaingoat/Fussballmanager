@@ -23,6 +23,7 @@ export function FinancePage() {
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         {([['Kontostand', money(data.balance)], ['Transferbudget', money(data.transferBudget)], ['Lohnbudget pro Woche', money(data.wageBudget)], ['Löhne pro Woche', money(data.wagesPerWeek)]] as const).map(([k, v]) => <div key={k} className="rounded-2xl bg-surface p-4"><p className="text-sm text-muted">{k}</p><p className="num mt-1 text-lg font-extrabold">{v}</p></div>)}
       </div>
+      {data.forecast !== null && <p className="mb-4 rounded-lg bg-raised p-3 text-sm">Prognose in 13 Wochen bei gleichbleibenden Wochenposten: <b className="num">{money(data.forecast)}</b></p>}
       <Card title="Verlauf des Kontostands" className="mb-4">
         {data.months.length < 2 ? <p className="text-muted">Der Verlauf erscheint nach den ersten Wochen.</p> : (
           <>

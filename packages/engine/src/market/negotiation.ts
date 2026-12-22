@@ -24,9 +24,9 @@ export function sellerMinimum(ctx: SellerContext): number {
 export type ClubAnswer = { readonly kind: 'accept' } | { readonly kind: 'counter'; readonly fee: number } | { readonly kind: 'reject' };
 
 /** Antwort des Verkäufers: annehmen, ein Gegenangebot oder ablehnen. Ab der letzten Runde gibt es kein Gegenangebot mehr. */
-export function clubAnswer(offer: number, minimum: number, round: number): ClubAnswer {
+export function clubAnswer(offer: number, minimum: number, round: number, tolerance = 0): ClubAnswer {
   if (offer >= minimum) return { kind: 'accept' };
-  if (offer >= minimum * cfg.counterThreshold && round < cfg.maxRounds) return { kind: 'counter', fee: roundMoney(offer + (minimum - offer) * cfg.counterShare) };
+  if (offer >= minimum * (cfg.counterThreshold - tolerance) && round < cfg.maxRounds) return { kind: 'counter', fee: roundMoney(offer + (minimum - offer) * cfg.counterShare) };
   return { kind: 'reject' };
 }
 
@@ -51,6 +51,8 @@ export interface PlayerContext {
   readonly wouldStart: boolean;
   /** Aktueller Verein, um die Bindung zu werten. */
   readonly leavingClub: boolean;
+  /** Zuschlag in Punkten, etwa durch Überzeugungskraft des Managers. */
+  readonly bonus?: number;
 }
 
 /** Wie attraktiv ein Angebot für den Spieler ist. 100 und mehr heisst Zusage. */
@@ -63,7 +65,7 @@ export function contractAppeal(terms: ContractTerms, ctx: PlayerContext): number
   const bonus = Math.min(p.signingBonusCap, (100 * terms.signingBonus) / Math.max(1, terms.weeklySalary * 52 * terms.years)) * p.signingBonusWeight;
   const loyal = ctx.leavingClub ? -ctx.loyalty * p.loyaltyPenalty : 0;
   const youth = ctx.age <= 21 ? Math.min(terms.years, 5) * p.longContractYouth / 3 : 0;
-  return Math.round((wage + level + bench + bonus + loyal + youth) * 10) / 10;
+  return Math.round((wage + level + bench + bonus + loyal + youth + (ctx.bonus ?? 0)) * 10) / 10;
 }
 
 export type PlayerAnswer =

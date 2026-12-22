@@ -50,7 +50,7 @@ export function changeTactic(sim: SimulationContext, change: TacticChange): void
 
 function ensureFamiliarity(sim: SimulationContext, clubId: number, formation: Formation): void {
   if (sim.store.world.tactic_familiarity.some((f) => f.clubId === clubId && f.formation === formation)) return;
-  sim.store.insert('tactic_familiarity', { clubId, formation, value: 20 });
+  sim.store.insert('tactic_familiarity', { clubId, formation, value: 20 + (clubId === sim.userClubId ? sim.effects.newFormationStart : 0) });
 }
 
 /** Behält dieselben elf Spieler, verteilt sie aber auf die Plätze der neuen Formation. */

@@ -1,5 +1,5 @@
-import { LEAGUES, type CountryKey, type LeagueConfig } from '@fm/config';
-import { createRng, type ClubEconomy, type FinanceRow, type InjuryRow, type MatchResult, type MatchRow, type Rng, type SeasonStatsRow, type StageRow, type SuspensionRow, type TieRow } from '@fm/engine';
+import { LEAGUES, SKILL_CATEGORIES, type CountryKey, type LeagueConfig } from '@fm/config';
+import { createRng, effectsFor, NO_EFFECTS, NO_SKILLS, type ManagerEffects, type SkillStages, type ClubEconomy, type FinanceRow, type InjuryRow, type MatchResult, type MatchRow, type Rng, type SeasonStatsRow, type StageRow, type SuspensionRow, type TieRow } from '@fm/engine';
 import type { WorldStore } from './store.ts';
 
 /** Laufender Zustand einer Simulation: Weltspeicher, Datum und Nachschlagewerke der aktuellen Saison. */
@@ -35,6 +35,25 @@ export class SimulationContext {
     this.date = date;
     this.userClubId = userClubId;
     this.reindex();
+  }
+
+  #skills: { readonly count: number; readonly stages: SkillStages; readonly effects: ManagerEffects } | null = null;
+
+  /** Freigeschaltete Skillstufen des Spieler-Managers. */
+  get skillStages(): SkillStages { return this.#skillCache().stages; }
+
+  /** Wirkung der Skills des Spieler-Managers. Ohne Verein wirken sie nirgends. */
+  get effects(): ManagerEffects { return this.userClubId === 0 ? NO_EFFECTS : this.#skillCache().effects; }
+
+  #skillCache(): { readonly stages: SkillStages; readonly effects: ManagerEffects } {
+    const rows = this.store.world.manager_skill;
+    if (this.#skills?.count === rows.length) return this.#skills;
+    const user = this.store.world.manager.find((m) => m.isUser === 1);
+    const stages: Record<string, number> = { ...NO_SKILLS };
+    for (const r of rows) if (r.managerId === user?.managerId) stages[r.category] = Math.max(stages[r.category] ?? 0, r.stage);
+    for (const c of SKILL_CATEGORIES) stages[c] ??= 0;
+    this.#skills = { count: rows.length, stages: stages as SkillStages, effects: effectsFor(stages as SkillStages) };
+    return this.#skills;
   }
 
   get seasonId(): number { return this.date.slice(5) >= '07-01' ? Number(this.date.slice(0, 4)) : Number(this.date.slice(0, 4)) - 1; }

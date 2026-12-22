@@ -77,3 +77,25 @@ export const FINANCE_TYPE: Record<string, string> = {
   tv: 'Fernsehgelder', sponsoring: 'Sponsoring', merchandising: 'Fanartikel', prizeMoney: 'Preisgelder', tickets: 'Eintritte', transfers: 'Transfers', investor: 'Investor',
   playerWages: 'Spielerlöhne', staffWages: 'Löhne Stab', bonuses: 'Prämien', stadium: 'Stadion', scouting: 'Scouting', training: 'Training', youthAcademy: 'Jugendakademie', facilities: 'Anlagen', trainingCamp: 'Trainingslager', owner: 'Ausschüttung Eigner', debt: 'Schuldendienst',
 };
+
+export const SKILL_CATEGORY: Record<string, string> = {
+  tactics: 'Taktik', scouting: 'Scouting', transfers: 'Transfers', leadership: 'Führung', training: 'Training', economy: 'Wirtschaft', media: 'Medien',
+};
+
+/** Name und Wirkung jeder Skillstufe. Die Werte kommen aus der Konfiguration, hier steht nur der Text. */
+export const SKILL_STAGE: Record<string, readonly (readonly [string, string])[]> = {
+  tactics: [['Spielzüge einstudieren', 'Die Eingespieltheit mit einer Formation wächst schneller.'], ['Abgestimmte Abläufe', 'Die Teamchemie wirkt stärker im Spiel.'], ['Schneller Systemwechsel', 'Eine neue Formation beginnt mit mehr Eingespieltheit.'], ['Intensive Analyse', 'Die Spieler erholen sich in der Pause besser. Schaltet die Fähigkeit «Intensive Analyse» frei.'], ['Tiefenanalyse', 'Die Spielvorschau vergleicht die Mannschaftsteile mit dem Gegner.']],
+  scouting: [['Geschultes Auge', 'Scoutberichte werden genauer.'], ['Effiziente Reisen', 'Scoutaufträge sind früher fertig.'], ['Blick für Potenzial', 'Die Spanne beim Potenzial wird kleiner.'], ['Grösseres Netz', 'Aufträge finden mehr Spieler.'], ['Talentindikatoren', 'Berichte zeigen Spielraum nach oben und verbleibende Entwicklungszeit.']],
+  transfers: [['Verhandlungsgeschick', 'Verkäufer akzeptieren etwas tiefere Ablösen.'], ['Lohngespräche', 'Spieler verlangen etwas weniger Lohn.'], ['Geduld bei Gegenangeboten', 'Verkäufer machen auch bei tieferen Geboten ein Gegenangebot.'], ['Überzeugungskraft', 'Spieler finden deinen Verein attraktiver. Schaltet die Fähigkeit «Überzeugungsarbeit» frei.'], ['Marktkenntnis', 'Du siehst, in welcher Spanne ein Verein verkauft.']],
+  leadership: [['Positive Stimmung', 'Moral steigt nach guten Spielen stärker.'], ['Kabinenansprache', 'Teamchemie wächst schneller. Schaltet die Fähigkeit «Ansprache» frei.'], ['Streit schlichten', 'Negative Beziehungen lösen sich schneller.'], ['Integration', 'Neue Spieler leben sich schneller ein. Schaltet die Fähigkeit «Aussprache» frei.'], ['Harte Entscheide', 'Spieler auf der Bank nehmen Entscheide weniger übel.']],
+  training: [['Besseres Training', 'Spieler deines Vereins entwickeln sich etwas schneller.'], ['Gezielte Förderung', 'Einzeltraining wirkt stärker.'], ['Vorbeugung', 'Weniger Verletzungen im Training.'], ['Regeneration', 'Spieler erholen sich schneller.'], ['Jugendförderung', 'Junge Spieler entwickeln sich schneller.']],
+  economy: [['Haushaltsplanung', 'Das Transferbudget wächst.'], ['Vertragsgeschick', 'Handgelder werden günstiger.'], ['Sponsorenpflege', 'Mehr Sponsoreneinnahmen.'], ['Finanzprognose', 'Die Finanzseite zeigt den Kontostand in 13 Wochen.'], ['Krisenkredit', 'Der Verein bekommt mehr Kredit.']],
+  media: [['Medienpräsenz', 'Die Reputation wächst schneller.'], ['Druck abfangen', 'Niederlagen drücken die Moral weniger.'], ['Fannähe', 'Mehr Zuschauer in deinem Stadion.'], ['Geduld des Vorstands', 'Der Vorstand gibt dir mehr Zeit.'], ['Vertrauen des Vorstands', 'Der Vorstand traut dir mehr zu.']],
+};
+
+export const ABILITY: Record<string, { name: string; text: string }> = {
+  motivationSpeech: { name: 'Ansprache', text: 'Hebt die Moral aller gesunden Spieler. Garantiert keinen Sieg.' },
+  intensiveAnalysis: { name: 'Intensive Analyse', text: 'Erhöht die Teamchemie für die nächsten Spiele.' },
+  conflictTalk: { name: 'Aussprache', text: 'Entschärft negative Beziehungen im Kader.' },
+  transferPersuasion: { name: 'Überzeugungsarbeit', text: 'Spieler finden deinen Verein eine Woche lang attraktiver. Garantiert keinen Transfer.' },
+};

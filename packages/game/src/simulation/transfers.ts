@@ -1,4 +1,4 @@
-import { aiMarketConfig, chemistryConfig, COUNTRY_START, playerConfig, negotiationConfig as cfg, squadPlanningConfig, transferConfig, type SquadGroup } from '@fm/config';
+import { ABILITIES, aiMarketConfig, chemistryConfig, COUNTRY_START, playerConfig, negotiationConfig as cfg, squadPlanningConfig, transferConfig, type SquadGroup } from '@fm/config';
 import {
   canSellFrom, chooseTarget, clubAnswer, contractAppeal, contractEnd, contractYears, GROUPS, marketValue, playerAnswer, roundMoney, sellerMinimum, squadGroupOf, typicalWage, validateTerms, wageDemand,
   type BuyerClub, type ContractTerms, type MarketTarget, type PlayerContext, type SellerContext, type TransferOfferRow,
@@ -6,6 +6,7 @@ import {
 import { ageOn } from '../calendar-age.ts';
 import { addDays, monthsBetween, weekday, type SimulationContext } from './context.ts';
 import { financeOf, post, wagesPerWeek } from './finance.ts';
+import { abilityActive } from './manager.ts';
 import { postMessage } from './messages.ts';
 import { levelOf, refreshRoles } from './squads.ts';
 
@@ -37,7 +38,8 @@ export const wageFactorOf = (sim: SimulationContext, clubId: number): number => 
 export function demandFor(sim: SimulationContext, playerId: number, clubId: number): number {
   const player = sim.store.player.get(playerId)!;
   const unit = sim.rng('wage-demand', playerId).next();
-  return wageDemand(typicalWage(sim.store.state.get(playerId)!.overall, ageOn(player.dateOfBirth, sim.date), wageFactorOf(sim, clubId)), unit);
+  const demand = wageDemand(typicalWage(sim.store.state.get(playerId)!.overall, ageOn(player.dateOfBirth, sim.date), wageFactorOf(sim, clubId)), unit);
+  return clubId === sim.userClubId ? roundMoney(demand * (1 - sim.effects.wageDiscount)) : demand;
 }
 
 /** Ablösefreier Vorvertrag möglich: in den letzten Monaten, im ersten Halbjahr, ohne schon vergebenen Vorvertrag. */
@@ -81,7 +83,7 @@ export function playerContext(sim: SimulationContext, playerId: number, buyerId:
   const own = sim.store.contractOf.get(playerId);
   const group = groupOf(sim, playerId);
   const better = sim.store.squad.get(buyerId)!.filter((c) => c.playerId !== playerId && groupOf(sim, c.playerId) === group && sim.store.state.get(c.playerId)!.overall > state.overall).length;
-  return { demand: demandFor(sim, playerId, buyerId), overall: state.overall, age: ageOn(player.dateOfBirth, sim.date), loyalty: player.loyalty, clubLevel: levelOf(sim, buyerId), wouldStart: better < squadPlanningConfig.starters[group], leavingClub: own !== undefined && own.clubId !== buyerId };
+  return { demand: demandFor(sim, playerId, buyerId), overall: state.overall, age: ageOn(player.dateOfBirth, sim.date), loyalty: player.loyalty, clubLevel: levelOf(sim, buyerId), wouldStart: better < squadPlanningConfig.starters[group], leavingClub: own !== undefined && own.clubId !== buyerId, bonus: buyerId === sim.userClubId ? sim.effects.persuasion + (abilityActive(sim, 'transferPersuasion') ? ABILITIES.transferPersuasion.appealBonus : 0) : 0 };
 }
 
 /** Standardbedingungen, wie die KI sie anbietet und wie der Mensch sie vorgeschlagen bekommt. */
@@ -154,7 +156,7 @@ export function completeTransfer(sim: SimulationContext, deal: DealInput): void 
   if (fee > 0 || terms.signingBonus > 0) {
     const out: [string, number][] = [];
     if (fee > 0) out.push(['transfers', -fee]);
-    if (terms.signingBonus > 0) out.push(['bonuses', -terms.signingBonus]);
+    if (terms.signingBonus > 0) out.push(['bonuses', -Math.round(terms.signingBonus * (toClubId === sim.userClubId ? 1 - sim.effects.contractSavings : 1))]);
     post(sim, toClubId, sim.date, out, key, true);
     const buyer = financeOf(sim, toClubId);
     buyer.transferBudget = Math.max(0, buyer.transferBudget - fee);
@@ -331,8 +333,9 @@ export function processOffers(sim: SimulationContext): void {
 }
 
 function clubResponds(sim: SimulationContext, offer: TransferOfferRow): void {
-  const minimum = minimumPrice(sim, offer.playerId);
-  const answer = clubAnswer(offer.fee, minimum, offer.rounds);
+  const fx = sim.effects;
+  const minimum = Math.max(1, Math.round(minimumPrice(sim, offer.playerId) * (1 - fx.feeDiscount)));
+  const answer = clubAnswer(offer.fee, minimum, offer.rounds, fx.counterTolerance);
   const seller = sim.store.club.get(offer.sellingClubId!)!.name;
   const name = nameOf(sim, offer.playerId);
   const problem = sellerProblem(sim, offer);

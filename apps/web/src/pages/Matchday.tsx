@@ -10,6 +10,8 @@ import { Badge, Card, Form, Loading, PageTitle, StatRow, Tag, useNav, useView } 
 const crest = (c: ClubTag, size: number) => <Crest seed={c.crestSeed} primary={c.primaryColor} secondary={c.secondaryColor} label={c.shortName} size={size} />;
 
 /** Beschreibt ein Ereignis in einem Satz. Die Namen kommen fertig aus der Spiellogik. */
+const GROUP_NAME: Record<string, string> = { goalkeeper: 'Tor', centreBack: 'Innenverteidigung', leftBack: 'Linker Verteidiger', rightBack: 'Rechter Verteidiger', centralMidfield: 'Zentrales Mittelfeld', leftWing: 'Linke Seite', rightWing: 'Rechte Seite', striker: 'Sturm' };
+
 export function eventText(e: EventView, mine: ClubTag, theirs: ClubTag): string {
   const club = e.clubId === mine.clubId ? mine.name : e.clubId === theirs.clubId ? theirs.name : '';
   const who = e.player ?? 'ein Spieler';
@@ -103,6 +105,7 @@ function Preview({ onKickOff, onQuick, busy }: { onKickOff: () => void; onQuick:
             </dl>
           </Card>
           <Card title="Schlüsselspieler des Gegners"><ul className="space-y-1.5 text-sm">{p.theirs.keyPlayers.map((k) => <li key={k.playerId} className="flex items-center gap-2"><Tag position={k.position} /><span className="min-w-0 flex-1 truncate font-semibold">{k.name}</span><span className="num font-extrabold">{k.overall}</span></li>)}</ul></Card>
+          {p.analysis && <Card title="Analyse der Mannschaftsteile"><ul className="space-y-1 text-sm">{p.analysis.filter((a) => a.mine > 0 || a.theirs > 0).map((a) => <li key={a.group} className="flex justify-between"><span>{GROUP_NAME[a.group] ?? a.group}</span><span className="num">{a.mine} gegen {a.theirs}</span></li>)}</ul></Card>}
           <Card title="Ausfälle">
             {p.absent.length + p.theirs.absent.length === 0 ? <p className="text-sm text-muted">Bei beiden Teams fehlt niemand.</p> : (
               <div className="space-y-2 text-sm">{p.absent.length > 0 && <p><b>{p.mine.shortName}:</b> {p.absent.map((a) => `${a.name} (${a.note})`).join(', ')}</p>}{p.theirs.absent.length > 0 && <p><b>{p.theirs.shortName}:</b> {p.theirs.absent.map((a) => `${a.name} (${a.note})`).join(', ')}</p>}</div>

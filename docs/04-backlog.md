@@ -95,9 +95,9 @@ Die tägliche Speicherung ist fertig und in Node getestet. Im Browser läuft sie
 
 | Nr. | Aufgabe | Spec |
 |---|---|---|
-| 6.1 | XP, Level, Reputation | Bible 9, 19 |
-| 6.2 | Wirkung aller 35 Skillstufen, vier aktive Fähigkeiten | Master 7 |
-| 6.3 | Skilltree-Ansicht | Master 42 |
+| 6.1 | ✅ XP, Level, Reputation | Bible 9, 19 |
+| 6.2 | ✅ Wirkung aller 35 Skillstufen, vier aktive Fähigkeiten | Master 7 |
+| 6.3 | ✅ Skilltree-Ansicht | Master 42 |
 | 6.4 | Trainingswoche, Einzeltraining, Trainingslager | Bible 8, UI 8 |
 | 6.5 | Vollständige Teamchemie, Beziehungen, Hierarchie, Massnahmen | Bible 7 |
 | 6.6 | Vorstand, Saisonziele, nachvollziehbare Entlassung | Bible 19.4 |

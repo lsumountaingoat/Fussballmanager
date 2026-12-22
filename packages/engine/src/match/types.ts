@@ -37,6 +37,8 @@ export interface MatchTeam {
   /** Eingespieltheit mit der gewählten Formation, 0 bis 100. */
   readonly familiarity: number;
   readonly medicalLevel: number;
+  /** Fitness, die die Spieler in der Pause zusätzlich zurückgewinnen (Manager-Skill Taktik). */
+  readonly halftimeRecovery?: number;
   /** Risikofreude des KI-Trainers während des Spiels, 0 bis 100. */
   readonly tacticalRisk: number;
   readonly lineup: readonly { readonly player: MatchPlayer; readonly position: Position }[];

@@ -1,5 +1,5 @@
 import { SCOUTING_REGIONS, scoutingConfig as cfg } from '@fm/config';
-import { discoveryCount, estimateRange, scoutingAccuracy, spreadOf, talentTagOf, type ScoutingAssignmentRow, type ScoutingReportRow } from '@fm/engine';
+import { discoveryCount, estimateRange, round, scoutingAccuracy, spreadOf, talentTagOf, type ScoutingAssignmentRow, type ScoutingReportRow } from '@fm/engine';
 import { ageOn } from '../calendar-age.ts';
 import { addDays, type SimulationContext } from './context.ts';
 import { post } from './finance.ts';
@@ -62,7 +62,7 @@ export function assignScout(sim: SimulationContext, input: { staffId: number; we
   if (cost > finance.balance + finance.creditLimit) throw new ScoutingError('Das Geld reicht nicht für diesen Auftrag.');
   const row: ScoutingAssignmentRow = {
     assignmentId: store.nextId('scouting_assignment'), clubId: sim.userClubId, staffId: scout.staffId, targetPlayerId: input.playerId ?? null,
-    criteria: JSON.stringify({ ...input.criteria, region }), startDate: sim.date, endDate: addDays(sim.date, input.weeks * 7), cost, status: 'active',
+    criteria: JSON.stringify({ ...input.criteria, region }), startDate: sim.date, endDate: addDays(sim.date, Math.max(1, Math.round(input.weeks * 7 * (1 - sim.effects.scoutSpeed)))), cost, status: 'active',
   };
   store.insert('scouting_assignment', row);
   post(sim, sim.userClubId, sim.date, [['scouting', -cost]], `scout-${row.assignmentId}`, true);
@@ -96,20 +96,27 @@ function candidates(sim: SimulationContext, criteria: ScoutingCriteria): number[
   return out.sort((a, b) => a - b);
 }
 
+/** Zusätzliche Talentindikatoren (Scouting Stufe 5): Spielraum nach oben (aus den geschätzten Spannen) und verbleibende Entwicklungszeit (aus dem Alter). */
+function indicatorsOf(sim: SimulationContext, playerId: number, overall: { low: number; high: number }, potential: { low: number; high: number }): Record<string, string> {
+  const gap = (potential.low + potential.high) / 2 - (overall.low + overall.high) / 2;
+  const age = ageOn(sim.store.player.get(playerId)!.dateOfBirth, sim.date);
+  return { headroom: gap >= 14 ? 'gross' : gap >= 6 ? 'mittel' : 'klein', time: age <= 20 ? 'lang' : age <= 24 ? 'mittel' : 'kurz' };
+}
+
 /** Schreibt oder verbessert den Bericht. Ein genauerer Bericht ersetzt den alten, ein ungenauerer ändert ihn nicht. */
-export function writeReport(sim: SimulationContext, playerId: number, accuracy: number, weeks: number, key: string): ScoutingReportRow {
+export function writeReport(sim: SimulationContext, playerId: number, accuracy: number, weeks: number, key: string, potentialInsight = 0, indicators = false): ScoutingReportRow {
   const { store } = sim;
   const state = store.state.get(playerId)!;
   const hidden = store.potential.get(playerId)!.hiddenPotential;
   const rng = sim.rng('scout-report', key, playerId);
   const overall = estimateRange(state.overall, accuracy, cfg.overallSpread, rng.next() * 2 - 1, [1, 100]);
-  const potential = estimateRange(Math.max(hidden, state.overall), accuracy, cfg.potentialSpread, rng.next() * 2 - 1, [40, 100]);
+  const potential = estimateRange(Math.max(hidden, state.overall), Math.min(100, accuracy * (1 + potentialInsight)), cfg.potentialSpread, rng.next() * 2 - 1, [40, 100]);
   const wage = demandFor(sim, playerId, sim.userClubId);
   const wageHalf = spreadOf(accuracy, { worst: 0.2, best: 0.05 });
   const row: ScoutingReportRow = {
     clubId: sim.userClubId, playerId, updatedOn: sim.date, weeksObserved: weeks, accuracy,
     overallLow: overall.low, overallHigh: overall.high, potentialLow: potential.low, potentialHigh: potential.high, talentTag: talentTagOf(potential),
-    wageLow: Math.round(wage * (1 - wageHalf)), wageHigh: Math.round(wage * (1 + wageHalf)), findings: '{}',
+    wageLow: Math.round(wage * (1 - wageHalf)), wageHigh: Math.round(wage * (1 + wageHalf)), findings: JSON.stringify(indicators ? indicatorsOf(sim, playerId, overall, potential) : {}),
   };
   const old = store.world.scouting_report.find((r) => r.clubId === sim.userClubId && r.playerId === playerId);
   if (!old) { store.insert('scouting_report', row); return row; }
@@ -123,8 +130,10 @@ export function processScouting(sim: SimulationContext): void {
   for (const a of [...store.world.scouting_assignment].sort((x, y) => x.assignmentId - y.assignmentId)) {
     if (a.status !== 'active' || a.endDate > sim.date) continue;
     const criteria = criteriaOf(a);
-    const weeks = Math.round((Date.parse(a.endDate) - Date.parse(a.startDate)) / (7 * 86_400_000));
-    const accuracy = scoutingAccuracy(abilityOf(sim, a.staffId, criteria.region ?? 'west_europe'), scoutManagerLevel(sim), weeks);
+    const nominal = (Date.parse(a.endDate) - Date.parse(a.startDate)) / (7 * 86_400_000) / (1 - sim.effects.scoutSpeed);
+    const weeks = cfg.durations.map((d) => d.weeks).reduce((best, w) => (Math.abs(w - nominal) < Math.abs(best - nominal) ? w : best));
+    const fx = sim.effects;
+    const accuracy = Math.min(100, round(scoutingAccuracy(abilityOf(sim, a.staffId, criteria.region ?? 'west_europe'), scoutManagerLevel(sim), weeks) * (1 + fx.scoutAccuracy), 1));
     const scout = store.world.staff.find((s) => s.staffId === a.staffId);
     const sender = scout ? `${scout.firstName} ${scout.lastName}` : 'Scouting';
     let found: number[];
@@ -132,9 +141,9 @@ export function processScouting(sim: SimulationContext): void {
     else {
       const rng = sim.rng('scout-search', a.assignmentId);
       const pool = candidates(sim, criteria);
-      found = rng.shuffle(pool).slice(0, discoveryCount(accuracy, rng));
+      found = rng.shuffle(pool).slice(0, Math.round(discoveryCount(accuracy, rng) * (1 + fx.scoutReach)));
     }
-    for (const id of found) writeReport(sim, id, accuracy, weeks, String(a.assignmentId));
+    for (const id of found) writeReport(sim, id, accuracy, weeks, String(a.assignmentId), fx.potentialInsight, fx.talentIndicators > 0);
     a.status = 'completed';
     store.touch('scouting_assignment', a);
     const region = SCOUTING_REGIONS.find((r) => r.key === criteria.region)?.name ?? '';

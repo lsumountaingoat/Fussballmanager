@@ -415,6 +415,10 @@ export class LiveMatch {
   #endPhase(): void {
     if (this.#phase === 'firstHalf') {
       this.#log('half_time', null, null);
+      for (const side of SIDES) {
+        const recovery = this.#teams[side].team.halftimeRecovery ?? 0;
+        if (recovery > 0) for (const p of this.#teams[side].participants) if (p.onPitch) p.fitness = Math.min(100, p.fitness + recovery);
+      }
       this.#phase = 'secondHalf';
       this.#minute = 45;
       this.#phaseEnd = 90 + this.#rng.int(cfg.stoppage.secondHalf[0], cfg.stoppage.secondHalf[1]);

@@ -11,6 +11,9 @@ import { assignScout, cancelAssignment, setShortlist, type ScoutingCriteria } fr
 import { acceptCounterTerms, answerClub, answerIncoming, makeOffer, submitTerms, withdrawOffer } from '../simulation/transfers.ts';
 import { loanInfo, type LoanInfo } from './loans.ts';
 import { borrowPlayer, lendPlayer } from '../simulation/loans.ts';
+import { unlockSkill, useAbility } from '../simulation/manager.ts';
+import { skillView, type SkillView } from './skills.ts';
+import type { AbilityKey, SkillCategory } from '@fm/config';
 import { checkRenewal, renewContract, renewalView, type RenewalResult, type RenewalView } from '../simulation/renewal.ts';
 import { checkTerms, financeView, marketSearch, offerViews, scoutingView, transferInfo, type FinanceView, type MarketFilter, type MarketRow, type OfferView, type ScoutingView, type TermsCheck, type TransferInfo } from './market.ts';
 import type { Simulator } from '../simulation/simulator.ts';
@@ -150,6 +153,10 @@ export class GameSession {
   borrow(playerId: number, sharePercent: number): LoanInfo { this.#requireNoLiveMatch(); borrowPlayer(this.sim, playerId, sharePercent); return this.#saved(loanInfo(this.sim, playerId)!); }
   lend(playerId: number, clubId: number, sharePercent: number): LoanInfo { this.#requireNoLiveMatch(); lendPlayer(this.sim, playerId, clubId, sharePercent); return this.#saved(loanInfo(this.sim, playerId)!); }
   renew(playerId: number, terms: ContractTerms): RenewalResult { this.#requireNoLiveMatch(); const result = renewContract(this.sim, playerId, terms); return this.#saved(result); }
+
+  skills(): SkillView { return skillView(this.sim); }
+  unlockSkill(category: SkillCategory, stage: number): SkillView { unlockSkill(this.sim, category, stage); return this.#saved(this.skills()); }
+  useAbility(ability: AbilityKey): { message: string; view: SkillView } { const message = useAbility(this.sim, ability); return this.#saved({ message, view: this.skills() }); }
 
   assignScout(input: { staffId: number; weeks: number; playerId?: number; criteria?: ScoutingCriteria }): ScoutingView { assignScout(this.sim, input); return this.#saved(this.scouting()); }
   cancelScout(assignmentId: number): ScoutingView { cancelAssignment(this.sim, assignmentId); return this.#saved(this.scouting()); }

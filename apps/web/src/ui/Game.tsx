@@ -9,6 +9,7 @@ import { Inbox } from '../pages/Inbox.tsx';
 import { Matchday } from '../pages/Matchday.tsx';
 import { PlayerPage } from '../pages/PlayerPage.tsx';
 import { FinancePage } from '../pages/FinancePage.tsx';
+import { SkillsPage } from '../pages/SkillsPage.tsx';
 import { ScoutingPage } from '../pages/ScoutingPage.tsx';
 import { TransfersPage } from '../pages/TransfersPage.tsx';
 import { SquadPage } from '../pages/SquadPage.tsx';
@@ -22,7 +23,7 @@ const SECTIONS = [
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
 
-const sectionOf = (route: Route): Section | null => (route.name === 'player' ? 'squad' : route.name === 'scouting' ? 'transfers' : route.name === 'finance' ? 'club' : route.name === 'calendar' || route.name === 'match' ? null : route.name);
+const sectionOf = (route: Route): Section | null => (route.name === 'player' ? 'squad' : route.name === 'scouting' ? 'transfers' : route.name === 'finance' || route.name === 'skills' ? 'club' : route.name === 'calendar' || route.name === 'match' ? null : route.name);
 
 const ICON: Record<Section, string> = {
   dashboard: 'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
@@ -136,6 +137,7 @@ export function Game({ view, onHome, onExport, onError }: { view: CareerView; on
             {route.name === 'transfers' && <TransfersPage tab={route.tab} />}
             {route.name === 'scouting' && <ScoutingPage />}
             {route.name === 'finance' && <FinancePage />}
+            {route.name === 'skills' && <SkillsPage />}
             {route.name === 'calendar' && <CalendarPage />}
             {route.name === 'match' && <Matchday />}
           </main>

@@ -239,7 +239,7 @@ Die Reservevereine liegen 1.5 bis 2.5 Punkte über dem Ziel, erlaubt sind 3.
 | Ereigniswahrscheinlichkeiten. Die Specs nennen nur Typen und grobe Häufigkeit. | Etappe 7 |
 | Alter: Die Profis sind im Schnitt 25 Jahre alt, in der Startwelt 27. Ohne Ablösen und Gehälter bevorzugt die KI junge Spieler. | Etappe 5 |
 | Steigt der Verein des Spielers in den Reservepool ab, fehlt noch das Vertragsende nach E-04. | Etappe 6 |
-| Wirkung der Skillstufen ausser Taktik und Scouting. | Etappe 6 |
+| ~~Wirkung der Skillstufen ausser Taktik und Scouting.~~ Erledigt in Etappe 6A, siehe unten. | Etappe 6 |
 
 Ich lege dafür jeweils Startwerte fest, begründe sie hier und teste sie.
 
@@ -320,6 +320,20 @@ Ich lege dafür jeweils Startwerte fest, begründe sie hier und teste sie.
 **Auswirkung:** Pro Saison entstehen rund 65 Leihen. Offen bleibt die Kaufoption (`purchase_price` bleibt leer) und die Rückrufoption.
 
 **Testergebnis:** T-89 bis T-93 grün. Langzeitlauf `npm run simulate -- 30 7` und `-- 30 11` ohne Warnungen (Ø 13.0 und 14.5 Spieler mit Overall 90+, 7.1 und 6.8 Rettungen je Saison, jeweils rund 65 Leihen, T-95).
+
+## Etappe 6A: XP, Level, Reputation und Skilltree (6.1 bis 6.3)
+
+**Neu:**
+- XP (`managerConfig.xpRewards`) gibt es für jedes Pflichtspiel des eigenen Vereins (Spiel, Sieg, Unentschieden, Niederlage, auch nach Elfmeterschiessen) und zum Saisonende für Abschluss, Titel, Aufstieg, Pokalsieg, Saisonziele, entwickelte Spieler (höchstens 3 je Saison) und gelungene Transfers. Jedes Ereignis zählt genau einmal (`manager_xp_entry.source_key`). Das Level folgt aus der XP-Kurve, jedes Level gibt einen Skillpunkt.
+- Reputation des Managers ändert sich einmal pro Saison (`managerConfig.reputation`): Titel, Aufstieg, Pokalsieg und erreichte Ziele geben Punkte (mit Medien-Skill mehr), Abstieg, verfehlte Ziele und Entlassung kosten Punkte, über 60 zieht ein kleiner Schwund nach unten. Begrenzt auf 1 bis 100.
+- Skilltree: 7 Kategorien mit je 5 Stufen. Stufe n kostet n Punkte, braucht die vorherige Stufe und ein Mindestlevel (1, 2, 3, 5, 8). Alle 35 Stufen wirken über benannte Hebel (`SKILL_TREE`, `ManagerEffects`). Die Wirkung gilt nur für den Verein des Spielers, ohne Verein sind alle Hebel 0.
+- Vier aktive Fähigkeiten (`ABILITIES`): Ansprache (Moral), Intensive Analyse (Teamchemie), Aussprache (Konflikte), Überzeugungsarbeit (Spielerattraktivität im Angebot). Jede hat eine Abklingzeit in Tagen und garantiert nie einen Sieg oder Transfer.
+- Eingebaut: Taktik (Eingespieltheit, Chemie, neue Formation, Pausenerholung, Analyse in der Spielvorschau), Scouting (Genauigkeit, Tempo, Potenzialspanne, Reichweite, Indikatoren), Transfers (Ablöse, Lohn, Gegenangebote, Überzeugung, Preisspanne), Führung (Moral, Chemie, Konflikte, Integration, Bankspieler), Training (Entwicklung, Verletzungen, Erholung, Jugend), Wirtschaft (Transferbudget, Handgeld, Sponsoren, Prognose, Kredit), Medien (Reputation, Moral nach Niederlagen, Zuschauer). `boardPatience` und `boardTrust` wirken ab 6C, `individualFocus` ab 6B.
+- Ansicht: Verein → Skilltree mit Level, XP, freien Punkten, Fähigkeiten und dem Grund, warum eine Stufe gesperrt ist.
+
+**Auswirkung:** Ohne Skills ist das Spiel unverändert. Mit allen Stufen ändern sich die Werte im einstelligen Prozentbereich, nie die Spielregeln.
+
+**Testergebnis:** T-96 bis T-100 grün. Langzeitlauf `npm run simulate -- 30 7` und `-- 30 11` ohne Warnungen.
 
 ## Quellen
 

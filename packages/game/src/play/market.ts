@@ -1,8 +1,8 @@
-import { negotiationConfig, SCOUTING_REGIONS, scoutingConfig, transferConfig, type Position } from '@fm/config';
+import { financeConfig, negotiationConfig, SCOUTING_REGIONS, scoutingConfig, transferConfig, type Position } from '@fm/config';
 import { contractAppeal, marketValue, type ContractTerms, type ScoutingReportRow } from '@fm/engine';
 import { ageOn } from '../calendar-age.ts';
 import type { SimulationContext } from '../simulation/context.ts';
-import { financeOf, wagesPerWeek } from '../simulation/finance.ts';
+import { financeOf, wagesPerWeek, weeklyFlows } from '../simulation/finance.ts';
 import { assignmentCost, criteriaOf, scoutsOf } from '../simulation/scouting.ts';
 import {
   demandFor, minimumPrice, nextWindow, offerNote, offerTerms, openOffers, playerContext, preContractOpen, standardTerms, whyNot, windowOpen,
@@ -140,6 +140,8 @@ export interface TransferInfo {
   readonly offerId: number | null;
   readonly releaseClause: number | null;
   readonly transferBudget: number;
+  /** Manager-Skill Transfers Stufe 5: Spanne, in der der Verkäufer verkauft. Sonst null. */
+  readonly askingRange: readonly [number, number] | null;
 }
 
 export function transferInfo(sim: SimulationContext, playerId: number): TransferInfo | null {
@@ -169,6 +171,7 @@ export function transferInfo(sim: SimulationContext, playerId: number): Transfer
     suggested: !own && sim.userClubId !== 0 ? standardTerms(sim, playerId, sim.userClubId) : null,
     report: report ? { overall: [report.overallLow, report.overallHigh], potential: report.potentialLow !== null && report.potentialHigh !== null ? [report.potentialLow, report.potentialHigh] : null, tag: report.talentTag, accuracy: report.accuracy, weeks: report.weeksObserved, updatedOn: report.updatedOn, wage: [report.wageLow, report.wageHigh] } : null,
     offerId: offer?.offerId ?? null, releaseClause: contract?.releaseClause ?? null, transferBudget: finance.transferBudget,
+    askingRange: sim.effects.valueInsight > 0 && contract && !own && !store.loanOf.has(playerId) ? [Math.round(minimumPrice(sim, playerId) * 0.9), Math.round(minimumPrice(sim, playerId) * 1.1)] : null,
   };
 }
 
@@ -248,6 +251,8 @@ export interface FinanceView {
   readonly balance: number;
   readonly debt: number;
   readonly creditLimit: number;
+  /** Prognose (Manager-Skill Wirtschaft Stufe 4): Kontostand in 13 Wochen bei gleichbleibenden Wochenposten, sonst null. */
+  readonly forecast: number | null;
   readonly status: string;
   readonly transferBudget: number;
   readonly wageBudget: number;
@@ -289,7 +294,7 @@ export function financeView(sim: SimulationContext): FinanceView {
   const incomeTickets = tickets.reduce((s, e) => s + e.amount, 0);
   const fees = entries.filter((e) => e.seasonId === sim.seasonId && e.type === 'transfers');
   return {
-    balance: f.balance, debt: f.debt, creditLimit: f.creditLimit, status: f.status, transferBudget: f.transferBudget, wageBudget: f.wageBudget, wagesPerWeek: wagesPerWeek(sim, sim.userClubId),
+    balance: f.balance, debt: f.debt, creditLimit: f.creditLimit, forecast: sim.effects.financeForecast > 0 ? f.balance + weeklyFlows(sim, sim.userClubId, false).reduce((sum, [, amount]) => sum + amount, 0) * financeConfig.forecastWeeks : null, status: f.status, transferBudget: f.transferBudget, wageBudget: f.wageBudget, wagesPerWeek: wagesPerWeek(sim, sim.userClubId),
     months, byType: thisSeason, lastSeasonByType: total(sim.seasonId - 1),
     transferBalance: { spent: -fees.filter((e) => e.amount < 0).reduce((s, e) => s + e.amount, 0), earned: fees.filter((e) => e.amount > 0).reduce((s, e) => s + e.amount, 0) },
     ticketing: { homeMatches: tickets.length, income: incomeTickets, perMatch: tickets.length === 0 ? 0 : Math.round(incomeTickets / tickets.length) },

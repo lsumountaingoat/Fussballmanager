@@ -63,4 +63,6 @@ export const financeConfig = {
   rescue: { balanceShareOfOutflow: 0.06, reputationPenalty: 2, transferBanDays: 365 },
   /** Kreditrahmen in Anteilen der Jahresausgaben. */
   creditLimitShare: 0.15,
+  /** Wochen der Kontoprognose (Manager-Skill Wirtschaft Stufe 4). */
+  forecastWeeks: 13,
 } as const;

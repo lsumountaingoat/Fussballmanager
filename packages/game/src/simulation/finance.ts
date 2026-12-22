@@ -46,7 +46,7 @@ export function weeklyFlows(sim: SimulationContext, clubId: number, withBonus: b
   const up = upkeepOf(sim, clubId);
   const reserve = sim.leagueOf(clubId) === null;
   const flows: Flow[] = [
-    ['tv', tvIncomePerWeek(e)], ['sponsoring', sponsoringPerWeek(e)], ['merchandising', merchandisingPerWeek(e)],
+    ['tv', tvIncomePerWeek(e)], ['sponsoring', Math.round(sponsoringPerWeek(e) * (clubId === sim.userClubId ? 1 + sim.effects.sponsorBoost : 1))], ['merchandising', merchandisingPerWeek(e)],
     ['playerWages', -wages], ['staffWages', -staffPerWeek(sim, clubId)],
     ['stadium', -up.stadium], ['scouting', -up.scouting], ['training', -up.training], ['youthAcademy', -up.youthAcademy], ['facilities', -up.facilities],
   ];
@@ -96,7 +96,8 @@ function rescue(sim: SimulationContext, clubId: number, date: string, key: strin
 
 /** Zuschauer eines Spiels, aus dem Heimverein und dem Ruf des Gegners. */
 export function matchAttendance(sim: SimulationContext, match: MatchRow): number {
-  return attendanceOf(economyOf(sim, match.homeClubId), sim.store.club.get(match.awayClubId)!.reputation);
+  const base = attendanceOf(economyOf(sim, match.homeClubId), sim.store.club.get(match.awayClubId)!.reputation);
+  return match.homeClubId === sim.userClubId ? Math.round(base * (1 + sim.effects.fanBoost)) : base;
 }
 
 const gate = (sim: SimulationContext, match: MatchRow): number => (match.neutralVenue === 1 ? 0 : gateIncome(economyOf(sim, match.homeClubId), match.attendance ?? 0));
@@ -202,12 +203,12 @@ export function openSeasonFinance(sim: SimulationContext): void {
     const e = economyOf(sim, clubId);
     const league = sim.leagueOf(clubId);
     const revenue = expectedRevenue(e, homeMatchesOf(league), e.leagueReputation);
-    finance.creditLimit = Math.max(roundMoney(outflow * cfg.creditLimitShare), finance.balance < 0 ? -finance.balance : 0);
+    finance.creditLimit = Math.max(roundMoney(outflow * cfg.creditLimitShare * (clubId === sim.userClubId ? 1 + sim.effects.crisisCredit : 1)), finance.balance < 0 ? -finance.balance : 0);
     finance.status = financeStatus(finance.balance, finance.debt, outflow);
     const strategy = store.world.club_ai_profile.find((p) => p.clubId === clubId)!.strategy as keyof typeof cfg.wageShare;
     const next = budgets(strategy, finance.status as FinanceStatus, revenue, finance.balance, finance.debt, outflow);
     finance.wageBudget = Math.max(next.wageBudget, finance.status === 'critical' ? 0 : roundMoney(wagesPerWeek(sim, clubId)));
-    finance.transferBudget = next.transferBudget;
+    finance.transferBudget = clubId === sim.userClubId ? roundMoney(next.transferBudget * (1 + sim.effects.budgetHeadroom)) : next.transferBudget;
     store.touch('club_finance', finance);
   }
 }
