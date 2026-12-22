@@ -1,0 +1,30 @@
+name: Langzeitlauf
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      seasons:
+        description: Anzahl Saisons
+        default: '30'
+permissions:
+  contents: read
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [langzeit, nacht, dritte]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run simulate -- "$SEASONS" "$SEED" --save
+        env:
+          SEASONS: ${{ inputs.seasons || '30' }}
+          SEED: ${{ matrix.seed }}

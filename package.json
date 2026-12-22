@@ -1,0 +1,36 @@
+{
+  "name": "football-manager",
+  "private": true,
+  "version": "0.3.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p apps/web",
+    "check": "npm run typecheck && npm test",
+    "calibrate:population": "node tools/calibrate-population.ts",
+    "calibrate:finance": "node tools/calibrate-finance.ts",
+    "calibrate:career": "node tools/calibrate-career.ts",
+    "simulate": "node tools/simulate.ts",
+    "simulate:managers": "node tools/managers.ts",
+    "calibrate:match": "node tools/calibrate-match.ts",
+    "inspect:world": "node tools/inspect-world.ts",
+    "measure:save": "node tools/measure-save.ts",
+    "dev": "npm run dev -w @fm/web",
+    "build": "npm run build -w @fm/web",
+    "preview": "npm run preview -w @fm/web",
+    "test:browser": "npm run build && node apps/web/e2e/career.e2e.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "playwright-core": "^1.66.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
