@@ -1,3 +1,4 @@
+import { loanedOutWages } from './loans.ts';
 import { financeConfig as cfg, gameBalanceConfig } from '@fm/config';
 import {
   attendanceOf, budgets, cupPrize, economyOfRows, expectedRevenue, financeStatus, gateIncome, homeMatchesOf, merchandisingPerWeek, prizeMoney, roundMoney, sponsoringPerWeek, ticketIncome, tvIncomePerWeek, weeklyUpkeep, yearlyOutflow,
@@ -22,7 +23,7 @@ export function economyOf(sim: SimulationContext, clubId: number): ClubEconomy {
 export const financeOf = (sim: SimulationContext, clubId: number): FinanceRow => sim.finances.get(clubId)!;
 
 export function wagesPerWeek(sim: SimulationContext, clubId: number): number {
-  return (sim.store.squad.get(clubId) ?? []).reduce((sum, c) => sum + c.weeklySalary, 0);
+  return (sim.store.squad.get(clubId) ?? []).reduce((sum, c) => sum + c.weeklySalary, 0) + loanedOutWages(sim, clubId);
 }
 
 export function staffPerWeek(sim: SimulationContext, clubId: number): number {

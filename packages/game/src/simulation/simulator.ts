@@ -6,6 +6,7 @@ import { addDays, SimulationContext } from './context.ts';
 import { lateSignings, monthlyDevelopment, recoverPlayers, trainingInjuries } from './daily.ts';
 import { dailyFinance, matchDayFinance } from './finance.ts';
 import { processScouting } from './scouting.ts';
+import { aiLoans } from './loans.ts';
 import { aiMarket, processOffers } from './transfers.ts';
 import { playMatches } from './match-day.ts';
 import { closeSeason, openSeason } from './season.ts';
@@ -48,6 +49,7 @@ export class Simulator {
     matchDayFinance(sim, matches);
     processOffers(sim);
     aiMarket(sim);
+    aiLoans(sim);
     processScouting(sim);
     dailyFinance(sim);
     monthlyDevelopment(sim);

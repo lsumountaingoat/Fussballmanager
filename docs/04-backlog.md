@@ -83,7 +83,7 @@ Die tägliche Speicherung ist fertig und in Node getestet. Im Browser läuft sie
 | 5.2 | ✅ Einnahmen, Ausgaben, Budgets, Finanzstatus mit Folgen | Bible 13 |
 | 5.3 | ✅ Marktwert, Gehaltsvorstellung, Lohngefüge | Bible 12 |
 | 5.4 | ✅ Verhandlung mit Verein und Spieler, Klauseln, Boni | Master 17, UI 10 |
-| 5.5 | ◐ Verkauf, Vorvertrag, Vertragslose ✅. Leihe und eigene Vertragsverlängerung offen, brauchen die Zuordnung «sportlicher Verein» im Kader | DB 7 |
+| 5.5 | ✅ Verkauf, Vorvertrag, Vertragslose, Leihe und eigene Vertragsverlängerung. Kaufoption bei der Leihe bleibt offen | DB 7 |
 | 5.6 | ✅ Scouts, Aufträge in sieben Regionen, Auslandstalente entdecken, Berichte mit Spannen, Beobachtungsliste | Bible 11, UI 9 |
 | 5.7 | ✅ KI-Transfers nach sechs Vereinsstrategien | Bible 18 |
 | 5.8 | ✅ Finanzseiten mit Verlauf | UI 12 |

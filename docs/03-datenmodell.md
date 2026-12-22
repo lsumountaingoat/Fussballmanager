@@ -97,4 +97,4 @@ Gemessen mit einer echten Simulation über 30 Saisons: 77 MB. Buchungen und Nach
 
 ## Im Speicher seit Etappe 5
 
-`finance_entry` (Mensch alle, KI zwei Saisonen), `transfer_offer` (offene und die der laufenden Saison), `scouting_assignment`, `scouting_report`, `shortlist_entry` (alle ganz), `loan` (noch leer). Ladefilter stehen in `save.ts` (`WINDOW`). Verträge mit Status `pre_contract` bleiben im Speicher, bis sie am 1. Juli in Kraft treten oder verfallen. Neue Migrationen waren nicht nötig.
+`finance_entry` (Mensch alle, KI zwei Saisonen), `transfer_offer` (offene und die der laufenden Saison), `scouting_assignment`, `scouting_report`, `shortlist_entry` (alle ganz), `loan` (nur aktive Leihen). Ladefilter stehen in `save.ts` (`WINDOW`). Verträge mit Status `pre_contract` bleiben im Speicher, bis sie am 1. Juli in Kraft treten oder verfallen. Neue Migrationen waren nicht nötig.

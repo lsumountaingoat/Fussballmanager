@@ -27,7 +27,7 @@ export function nextWindow(date: string): string {
   return `${year}-${(upcoming ?? first).from}`;
 }
 
-const wageFactorOf = (sim: SimulationContext, clubId: number): number => {
+export const wageFactorOf = (sim: SimulationContext, clubId: number): number => {
   const country = COUNTRY_START[sim.countryOf(clubId)];
   const league = sim.leagueOf(clubId);
   return (league ? country.leagues[league.tier - 1]! : country.reserve).wageFactor;
@@ -43,13 +43,13 @@ export function demandFor(sim: SimulationContext, playerId: number, clubId: numb
 /** Ablösefreier Vorvertrag möglich: in den letzten Monaten, im ersten Halbjahr, ohne schon vergebenen Vorvertrag. */
 export function preContractOpen(sim: SimulationContext, playerId: number): boolean {
   const contract = sim.store.contractOf.get(playerId);
-  if (!contract || sim.date.slice(5) >= '07-01') return false;
+  if (!contract || sim.date.slice(5) >= '07-01' || sim.store.loanOf.has(playerId)) return false;
   return monthsBetween(sim.date, contract.endDate) <= cfg.preContractMonths && !sim.store.world.contract.some((c) => c.playerId === playerId && c.status === 'pre_contract');
 }
 
-const groupOf = (sim: SimulationContext, playerId: number): SquadGroup => squadGroupOf(sim.store.player.get(playerId)!.primaryPosition);
+export const groupOf = (sim: SimulationContext, playerId: number): SquadGroup => squadGroupOf(sim.store.player.get(playerId)!.primaryPosition);
 
-function groupCounts(sim: SimulationContext, clubId: number): Record<SquadGroup, number> {
+export function groupCounts(sim: SimulationContext, clubId: number): Record<SquadGroup, number> {
   const counts = Object.fromEntries(GROUPS.map((g) => [g, 0])) as Record<SquadGroup, number>;
   for (const c of sim.store.squad.get(clubId)!) counts[groupOf(sim, c.playerId)] += 1;
   return counts;
@@ -101,6 +101,7 @@ export function whyNot(sim: SimulationContext, buyerId: number, playerId: number
   const { store } = sim;
   const contract = store.contractOf.get(playerId);
   const sellerId = contract?.clubId ?? null;
+  if (store.loanOf.has(playerId)) return 'Der Spieler ist verliehen.';
   if (sellerId === buyerId) return 'Der Spieler gehört schon zum Verein.';
   if (sellerId !== null && fee > 0 && !windowOpen(sim.date)) return `Das Transferfenster ist geschlossen. Das nächste öffnet am ${nextWindow(sim.date)}.`;
   const finance = financeOf(sim, buyerId);
@@ -116,7 +117,8 @@ export function whyNot(sim: SimulationContext, buyerId: number, playerId: number
     const preContract = sellerId !== null && fee === 0;
     const seasonEnd = `${Number(sim.date.slice(0, 4)) + (sim.date.slice(5) >= '07-01' ? 1 : 0)}-06-30`;
     const pending = store.world.contract.filter((c) => c.clubId === buyerId && c.status === 'pre_contract').length;
-    const size = preContract ? squad.filter((c) => c.endDate > seasonEnd).length + pending : squad.length + (sim.date.slice(5) < '07-01' ? pending : 0);
+    const away = store.world.loan.filter((l) => l.status === 'active' && l.parentClubId === buyerId).length; // Verliehene kommen am Saisonende zurück.
+    const size = away + (preContract ? squad.filter((c) => c.endDate > seasonEnd).length + pending : squad.length + (sim.date.slice(5) < '07-01' ? pending : 0));
     if (size >= playerConfig.squad.max) return `Dein Kader ist voll (höchstens ${playerConfig.squad.max} Spieler). Gib zuerst einen Spieler ab.`;
   }
   if (sellerId !== null && (fee > 0 || !preContractOpen(sim, playerId))) {
@@ -191,7 +193,7 @@ export function completeTransfer(sim: SimulationContext, deal: DealInput): void 
   inform(sim, toClubId, fromClubId, playerId, 'Transfer abgeschlossen', `${nameOf(sim, playerId)} wechselt ${fromClubId === null ? 'ablösefrei' : `von ${store.club.get(fromClubId)!.name}`} zu ${store.club.get(toClubId)!.name}${fee > 0 ? ` (Ablöse ${fee.toLocaleString('de-CH')} CHF)` : ''}.`);
 }
 
-const nameOf = (sim: SimulationContext, playerId: number): string => { const p = sim.store.player.get(playerId)!; return `${p.firstName} ${p.lastName}`; };
+export const nameOf = (sim: SimulationContext, playerId: number): string => { const p = sim.store.player.get(playerId)!; return `${p.firstName} ${p.lastName}`; };
 
 function inform(sim: SimulationContext, toClubId: number, fromClubId: number | null, playerId: number, subject: string, body: string): void {
   if (sim.userClubId !== 0 && (toClubId === sim.userClubId || fromClubId === sim.userClubId)) postMessage(sim, { category: 'transfers', sender: 'Transferabteilung', subject, body, importance: 2, playerId });
@@ -454,7 +456,7 @@ function marketPool(sim: SimulationContext, includeUser: boolean): MarketTarget[
   };
   for (const [clubId, squad] of [...store.squad].sort((a, b) => a[0] - b[0])) {
     if (clubId === sim.userClubId && !includeUser) continue;
-    for (const c of squad) add(c.playerId, clubId);
+    for (const c of squad) if (!store.loanOf.has(c.playerId)) add(c.playerId, clubId);
   }
   for (const p of store.world.player) if (p.careerStatus === 'free_agent' && !store.contractOf.has(p.playerId)) add(p.playerId, null);
   return pool;
@@ -510,6 +512,7 @@ export function aiMarket(sim: SimulationContext): void {
 /** Der Verkäufer darf den Spieler abgeben, ohne Kadergrösse oder Positionsminimum zu verletzen. */
 function sellable(sim: SimulationContext, c: MarketTarget): boolean {
   if (c.clubId === null || c.clubId === sim.userClubId) return true;
+  if (sim.store.loanOf.has(c.playerId)) return false;
   return sim.store.squad.get(c.clubId)!.length > playerConfig.squad.min && canSellFrom(groupCounts(sim, c.clubId), groupOf(sim, c.playerId));
 }
 
@@ -524,7 +527,7 @@ export function trimSquad(sim: SimulationContext, clubId: number): void {
   const squad = store.squad.get(clubId)!;
   while (squad.length > playerConfig.squad.max) {
     const counts = groupCounts(sim, clubId);
-    const weakest = [...squad].filter((c) => canSellFrom(counts, groupOf(sim, c.playerId))).sort((a, b) => store.state.get(a.playerId)!.overall - store.state.get(b.playerId)!.overall || a.playerId - b.playerId)[0];
+    const weakest = [...squad].filter((c) => !store.loanOf.has(c.playerId) && canSellFrom(counts, groupOf(sim, c.playerId))).sort((a, b) => store.state.get(a.playerId)!.overall - store.state.get(b.playerId)!.overall || a.playerId - b.playerId)[0];
     if (!weakest) return;
     store.endContract(weakest, 'terminated');
     store.archiveWhere('contract', (c) => c === weakest);

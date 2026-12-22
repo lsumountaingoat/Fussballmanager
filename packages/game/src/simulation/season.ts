@@ -7,6 +7,7 @@ import { ageOn } from '../calendar-age.ts';
 import { competitionSeasonId, playoffWinners, standingOf } from './competitions.ts';
 import { addDays, monthsBetween, type SimulationContext } from './context.ts';
 import { activatePreContracts, trimSquad } from './transfers.ts';
+import { endLoans } from './loans.ts';
 import { closeSeasonFinance, openSeasonFinance } from './finance.ts';
 import { postMessage } from './messages.ts';
 import { planningClub, poolPlayer, refreshRoles, signPlayer } from './squads.ts';
@@ -20,6 +21,7 @@ const label = (year: number): string => `${year}/${String((year + 1) % 100).padS
  */
 export function closeSeason(sim: SimulationContext): void {
   const outcomes = finishCompetitions(sim);
+  sim.step('loans', () => endLoans(sim));
   sim.step('finance', () => closeSeasonFinance(sim, new Map([...outcomes.values()].flatMap(({ table }) => table.map((r) => [r.clubId, { place: r.position, clubs: table.length }] as const)))));
   sim.step('objectives', () => evaluateObjectives(sim, outcomes));
   sim.step('movement', () => moveClubs(sim, outcomes));

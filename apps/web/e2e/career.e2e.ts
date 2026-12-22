@@ -133,6 +133,10 @@ async function journey(context: BrowserContext, mode: 'persistent' | 'snapshot',
   for (const tab of ['Überblick', 'Attribute', 'Entwicklung', 'Leistung', 'Vertrag', 'Karriere']) {
     await page.getByRole('tab', { name: tab }).click();
     await noOverflow(page, `${label} Profil ${tab}`);
+    if (tab === 'Vertrag') {
+      await page.waitForFunction(`document.querySelector('main')?.innerText.includes('Vertrag verlängern') && document.querySelector('main')?.innerText.includes('Leihe')`, undefined, { timeout: 15_000 }).catch(async () => { throw new Error(`${label}: Verlängern oder Leihe fehlt im Vertragsreiter: ${(await page.locator('main').innerText()).slice(-600)}`); });
+      await shot(page, `${label}-5-vertrag`);
+    }
   }
   await page.getByRole('tab', { name: 'Attribute' }).click();
   await shot(page, `${label}-5-profil`);

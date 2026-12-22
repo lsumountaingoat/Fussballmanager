@@ -20,3 +20,6 @@ export { assignScout } from './simulation/scouting.ts';
 export type { ContractTerms } from '@fm/engine';
 export { ScoutingError, scoutsOf } from './simulation/scouting.ts';
 export * from './play/market.ts';
+export { LoanError, borrowPlayer, lendPlayer, whyNotLoan, endLoans, loanedOutWages } from './simulation/loans.ts';
+export { checkRenewal, renewContract, renewalView, type RenewalResult, type RenewalView } from './simulation/renewal.ts';
+export { loanInfo, type LoanInfo } from './play/loans.ts';

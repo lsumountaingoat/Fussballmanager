@@ -1,6 +1,6 @@
 import sqlite3InitModule, { type Sqlite3Static } from '@sqlite.org/sqlite-wasm';
 import { readRows, SaveTooNewError, type Migration, type SqlDriver } from '@fm/db';
-import { CareerInputError, careerView, createSave, GameSession, loadSave, PlayError, ScoutingError, TransferError, type LoadedSave } from '@fm/game';
+import { CareerInputError, careerView, createSave, GameSession, loadSave, LoanError, PlayError, ScoutingError, TransferError, type LoadedSave } from '@fm/game';
 import { UserFacingError, type GameApi, type Request, type Response, type SaveSummary, type StartInfo } from './protocol.ts';
 import { createMemoryStore, createPersistentStore, createSnapshotStore, type SaveStore } from './stores.ts';
 
@@ -190,6 +190,12 @@ const api: { [M in keyof GameApi]: (...args: Parameters<GameApi[M]>) => Promise<
   async transferInfo(id) { return session().transferInfo(id); },
   async offers() { return session().offers(); },
   async checkTerms(id, terms) { return session().checkTerms(id, terms); },
+  async loanInfo(id) { return session().loanInfo(id); },
+  async renewalInfo(id) { return session().renewalInfo(id); },
+  async checkRenewal(id, terms) { return session().checkRenewal(id, terms); },
+  borrow: (id, share) => change((s) => s.borrow(id, share)),
+  lend: (id, clubId, share) => change((s) => s.lend(id, clubId, share)),
+  renew: (id, terms) => change((s) => s.renew(id, terms)),
   async finance() { return session().finance(); },
   async scouting() { return session().scouting(); },
   makeOffer: (id, fee, kind) => change((s) => s.makeOffer(id, fee, kind)),
@@ -270,7 +276,7 @@ addEventListener('message', (event: MessageEvent<Request>) => {
       const result = await (api[method] as (...a: unknown[]) => Promise<unknown>)(...args);
       send({ id, ok: true, result });
     } catch (error) {
-      const expected = error instanceof UserFacingError || error instanceof CareerInputError || error instanceof PlayError || error instanceof TransferError || error instanceof ScoutingError || error instanceof SaveTooNewError;
+      const expected = error instanceof UserFacingError || error instanceof CareerInputError || error instanceof PlayError || error instanceof TransferError || error instanceof ScoutingError || error instanceof LoanError || error instanceof SaveTooNewError;
       if (!expected) console.error(error);
       send({ id, ok: false, message: error instanceof Error ? error.message : String(error), expected });
     }

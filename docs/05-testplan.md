@@ -119,6 +119,12 @@ Die Zielwerte sind Startwerte. Änderungen werden in `01-entscheidungen.md` begr
 | T-86 | Simulation: ab Saison 2 mindestens 20 Käufe je Saison | ja |
 | T-87 | Simulation: höchstens 6 % der Vereine brauchen einen Investor je Saison | ja |
 | T-88 | Simulation: ab Saison 6 mindestens 10 % der Vereine sehr stabil | ja |
+| T-89 | Leihe: Spieler spielt beim Leihverein, Stammvertrag bleibt, Lohnsumme beider Vereine unverändert, `checkWorld` leer | ja |
+| T-90 | Leihregeln: nur im Fenster, nur Ersatz und Talente, erlaubte Lohnanteile | ja |
+| T-91 | Leihe endet am 30. Juni, Spieler zurück beim Stammverein | ja |
+| T-92 | Speichern und Laden mit laufender Leihe ergibt dieselbe Welt | ja |
+| T-93 | Verlängerung: Zusage, Gegenforderung bei zu tiefem Lohn, neue Laufzeit ab dem alten Ende | ja |
+| T-95 | Simulation: ab Saison 2 mindestens 10 Leihen je Saison | ja |
 | B-10 | Browser: alle Bereiche, Profil, Taktik, Spieltag mit Wechsel, Bericht, Neustart, Export, Import, zweiter Tab (Handy und Computer) | besteht |
 
 ## 6. Managertypen für den Release-Test

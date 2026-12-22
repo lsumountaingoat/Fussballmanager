@@ -293,7 +293,7 @@ Ich lege dafür jeweils Startwerte fest, begründe sie hier und teste sie.
 
 **Auswirkung:** Fremde Spieler zeigen weiterhin Stärke und Marktwert, aber nie Potenzial. Alles zum Potenzial kommt aus Berichten. Der Manager-Skillbaum fehlt noch: Die Stufe im Scouting kommt vorerst aus dem Startprofil (Talentsucher 3, Allrounder und Verhandler 1).
 
-**Offen aus 5.5:** Leihen und eigene Vertragsverlängerungen sind noch nicht umgesetzt.
+**Nachgetragen in Etappe 5b:** Leihen und eigene Vertragsverlängerungen (siehe unten).
 
 **Testergebnis:** T-75 bis T-81 grün, T-28 mit Vorverträgen grün.
 
@@ -305,6 +305,21 @@ Ich lege dafür jeweils Startwerte fest, begründe sie hier und teste sie.
 - Befund: Die Elitewelle von Seed 11 (bis 22 Spieler mit Overall 90+ um 2040 bis 2047) gibt es auch ohne KI-Markt und schon im Stand von Etappe 4. Sie kommt aus der Entwicklung, nicht aus dem Markt. Der Mittelwert bleibt unter 15 (Seed 7: 13.5, Seed 11: 14.6). Die Einzelgrenze steigt deshalb von 20 auf 25, die Rettungsgrenze von 5 % auf 6 % der Vereine. Die Entwicklungskurve gehört in die Abstimmung von Etappe 7.
 - Testergebnis: `npm run simulate -- 30 7` ohne Warnungen, Seed 11 ohne Warnungen nach den neuen Grenzen (Spitze 22 Spieler, 14 Rettungen).
 
+
+## Etappe 5b: Leihe und Vertragsverlängerung
+
+**Problem:** Der Kader eines Vereins wird überall aus den aktiven Verträgen mit `club_id` gebildet (88 Stellen). Ein verliehener Spieler muss sportlich beim Leihverein stehen, der Vertrag aber beim Stammverein bleiben.
+
+**Neu:**
+- Leihe: Tabelle `loan` (keine neue Migration). Im Speicher steht im Kader des Leihvereins ein Abbild des Vertrags mit dem Lohnanteil des Leihvereins (`WorldStore.startLoan`, `endLoan`). Das Abbild wird nie gespeichert, `touch` ignoriert es. Beim Laden baut `reindex` es aus den aktiven Leihen neu. Der Stammverein zahlt den Rest weiter (`loanedOutWages`, in `wagesPerWeek`), die Lohnsumme beider Vereine bleibt gleich.
+- Regeln (`loanConfig`): nur im Transferfenster, bis zum 30. Juni. Verliehen werden nur Ersatzspieler, Rotationsspieler und Talente, nie der Kapitän. Der Stammverein behält Positionsminimum und Kadermindestgrösse, höchstens 3 Leihen rein und 3 raus je Verein. Lohnanteil des Leihvereins 50, 75 oder 100 %. Der Spieler sagt ab Wert 70 zu (bei Wechseln 100).
+- Der Mensch kann ausleihen (Reiter «Transfer») und verleihen (Reiter «Vertrag», Auswahl unter den Vereinen, die ihn nehmen würden). KI-Vereine verleihen wöchentlich im Fenster junge Ersatzspieler an schwächere Ligavereine (höchstens 6 pro Woche, 2 pro Verein und Fenster). Reservevereine nehmen nicht teil.
+- Verliehene Spieler sind nicht verkäuflich, bekommen keinen Vorvertrag und werden nicht entlassen. Am 30. Juni (`closeSeason`, Schritt `loans`) enden alle Leihen. `checkWorld` zählt sie zum Leihverein.
+- Verlängerung: Der Mensch bietet Lohn, Laufzeit, Handgeld und Prämien. Der Spieler antwortet mit Zusage, Gegenforderung oder Absage (dieselbe Regel wie beim Wechsel, ohne Bindungsabzug). Wer noch mehr als 24 Monate Vertrag hat, will 8 % Aufschlag. Die neue Laufzeit zählt ab dem Ende des alten Vertrags. KI-Vereine verlängern nicht einzeln: Sie holen Spieler mit auslaufendem Vertrag über die Kaderplanung zurück.
+
+**Auswirkung:** Pro Saison entstehen rund 65 Leihen. Offen bleibt die Kaufoption (`purchase_price` bleibt leer) und die Rückrufoption.
+
+**Testergebnis:** T-89 bis T-93 grün. Langzeitlauf `npm run simulate -- 30 7` und `-- 30 11` ohne Warnungen (Ø 13.0 und 14.5 Spieler mit Overall 90+, 7.1 und 6.8 Rettungen je Saison, jeweils rund 65 Leihen, T-95).
 
 ## Quellen
 

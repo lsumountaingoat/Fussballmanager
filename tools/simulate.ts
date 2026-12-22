@@ -62,8 +62,9 @@ for (let i = 0; i < seasons; i++) {
   for (const f of world.club_finance) statuses.set(f.status, (statuses.get(f.status) ?? 0) + 1);
   const squadSizes = [...simulator.context.store.squad.values()].map((q) => q.length);
   const bought = moves.get('permanent') ?? 0;
-  marketLog.push(`   Markt: ${bought} Käufe (Σ ${(fees / 1e6).toFixed(0)} Mio.), ${moves.get('pre_contract') ?? 0} Vorverträge, ${moves.get('free') ?? 0} ablösefrei, ${moves.get('contract_termination') ?? 0} Entlassungen; Rettungen ${rescues}; Kader ${Math.min(...squadSizes)}–${Math.max(...squadSizes)}; Finanzlage ${[...statuses].map(([k, v]) => `${k} ${v}`).join(', ')}`);
+  marketLog.push(`   Markt: ${bought} Käufe (Σ ${(fees / 1e6).toFixed(0)} Mio.), ${moves.get('pre_contract') ?? 0} Vorverträge, ${moves.get('free') ?? 0} ablösefrei, ${moves.get('contract_termination') ?? 0} Entlassungen, ${moves.get('loan') ?? 0} Leihen; Rettungen ${rescues}; Kader ${Math.min(...squadSizes)}–${Math.max(...squadSizes)}; Finanzlage ${[...statuses].map(([k, v]) => `${k} ${v}`).join(', ')}`);
   if (i >= 1 && bought < 20) warn(`T-86 ${year}: nur ${bought} Käufe auf dem Transfermarkt`);
+  if (i >= 1 && (moves.get('loan') ?? 0) < 10) warn(`T-95 ${year}: nur ${moves.get('loan') ?? 0} Leihen`);
   if (rescues > world.club.length * 0.06) warn(`T-87 ${year}: ${rescues} Vereine mussten gerettet werden`);
   if (i >= 5 && (statuses.get('veryStable') ?? 0) < world.club.length * 0.1) warn(`T-88 ${year}: kaum Vereine mit sehr stabilen Finanzen`);
   rescueHistory.push(rescues);

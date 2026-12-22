@@ -101,3 +101,22 @@ export const aiMarketConfig = {
     international: { maxPremium: 1.55, preferredAge: 25, agePenalty: 0.5, potentialWeight: 0.5, upgradeMargin: 2, activity: 0.6, maxBudgetShare: 0.7, prefersFree: false },
   } satisfies Record<ClubStrategy, StrategyMarket>,
 } as const;
+
+/** Leihe und Vertragsverlängerung. Begründung: docs/01-entscheidungen.md, Etappe 5b. */
+export const loanConfig = {
+  /** Rollen, die der Stammverein verleiht. Wichtige Spieler bleiben. */
+  lendableRoles: ['backup', 'rotation', 'talent'] as readonly string[],
+  /** Anteil des Lohns, den der Leihverein zahlt, zur Auswahl. */
+  wageShares: [50, 75, 100] as readonly number[],
+  /** Höchstens so viele Leihspieler pro Verein gleichzeitig, rein und raus. */
+  maxIn: 3,
+  maxOut: 3,
+  /** Der Spieler sagt zur Leihe zu ab diesem Wert (bei Wechseln 100): Er bleibt ja gebunden. */
+  playerAcceptAt: 70,
+  /** KI: Pro Woche im Fenster höchstens so viele Leihen, und nur Vereine, die suchen. */
+  ai: { maxPerWeek: 6, maxPerWindowAndClub: 2, youngMaxAge: 23 },
+  /** Leihe läuft immer bis zum 30. Juni der Saison. */
+  endsOn: '06-30',
+  /** Vertragsverlängerung: Wer noch mehr als `earlyMonths` Vertrag hat, will einen Aufschlag (Punkte Attraktivität). */
+  renewal: { earlyMonths: 24, earlyPenalty: 8 },
+} as const;

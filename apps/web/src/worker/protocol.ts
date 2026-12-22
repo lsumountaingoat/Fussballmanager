@@ -1,5 +1,5 @@
 import type {
-  AdvanceResult, CareerOptions, CareerView, ClubScreen, CompetitionScreen, ContractTerms, DashboardView, FinanceView, LiveView, MarketFilter, MarketRow, MatchPreview, MessageView, OfferView, PlayerProfile, ReportView, ScoutingCriteria, ScoutingView, SquadRow, TacticChange, TacticsScreen, TermsCheck, TransferInfo, calendarView,
+  AdvanceResult, CareerOptions, CareerView, ClubScreen, CompetitionScreen, ContractTerms, DashboardView, FinanceView, LoanInfo, RenewalResult, RenewalView, LiveView, MarketFilter, MarketRow, MatchPreview, MessageView, OfferView, PlayerProfile, ReportView, ScoutingCriteria, ScoutingView, SquadRow, TacticChange, TacticsScreen, TermsCheck, TransferInfo, calendarView,
 } from '@fm/game';
 
 /**
@@ -64,6 +64,12 @@ export interface GameApi {
   transferInfo(playerId: number): TransferInfo | null;
   offers(): OfferView[];
   checkTerms(offerId: number, terms: ContractTerms): TermsCheck;
+  loanInfo(playerId: number): LoanInfo | null;
+  renewalInfo(playerId: number): RenewalView;
+  checkRenewal(playerId: number, terms: ContractTerms): RenewalResult;
+  borrow(playerId: number, sharePercent: number): LoanInfo;
+  lend(playerId: number, clubId: number, sharePercent: number): LoanInfo;
+  renew(playerId: number, terms: ContractTerms): RenewalResult;
   finance(): FinanceView;
   scouting(): ScoutingView;
   makeOffer(playerId: number, fee: number, kind: 'permanent' | 'free' | 'pre_contract'): OfferView[];

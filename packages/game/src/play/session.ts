@@ -9,6 +9,9 @@ import type { ContractTerms } from '@fm/engine';
 import { buildMatchTeam, matchPlayer } from '../simulation/match-day.ts';
 import { assignScout, cancelAssignment, setShortlist, type ScoutingCriteria } from '../simulation/scouting.ts';
 import { acceptCounterTerms, answerClub, answerIncoming, makeOffer, submitTerms, withdrawOffer } from '../simulation/transfers.ts';
+import { loanInfo, type LoanInfo } from './loans.ts';
+import { borrowPlayer, lendPlayer } from '../simulation/loans.ts';
+import { checkRenewal, renewContract, renewalView, type RenewalResult, type RenewalView } from '../simulation/renewal.ts';
 import { checkTerms, financeView, marketSearch, offerViews, scoutingView, transferInfo, type FinanceView, type MarketFilter, type MarketRow, type OfferView, type ScoutingView, type TermsCheck, type TransferInfo } from './market.ts';
 import type { Simulator } from '../simulation/simulator.ts';
 import { changeTactic, PlayError, setCaptain, setLineup, useAutomaticLineup, type TacticChange } from './commands.ts';
@@ -78,6 +81,9 @@ export class GameSession {
   transferInfo(playerId: number): TransferInfo | null { return transferInfo(this.sim, playerId); }
   offers(): OfferView[] { return offerViews(this.sim); }
   checkTerms(offerId: number, terms: ContractTerms): TermsCheck { return checkTerms(this.sim, offerId, terms); }
+  loanInfo(playerId: number): LoanInfo | null { return loanInfo(this.sim, playerId); }
+  renewalInfo(playerId: number): RenewalView { return renewalView(this.sim, playerId); }
+  checkRenewal(playerId: number, terms: ContractTerms): RenewalResult { return checkRenewal(this.sim, playerId, terms); }
   finance(): FinanceView { return financeView(this.sim); }
   scouting(): ScoutingView { return scoutingView(this.sim, this.#managerId); }
 
@@ -140,6 +146,10 @@ export class GameSession {
   acceptCounter(offerId: number): OfferView[] { acceptCounterTerms(this.sim, offerId); return this.#saved(this.offers()); }
   withdrawOffer(offerId: number): OfferView[] { withdrawOffer(this.sim, offerId); return this.#saved(this.offers()); }
   answerIncoming(offerId: number, answer: 'accept' | 'reject' | { counter: number }): OfferView[] { answerIncoming(this.sim, offerId, answer); return this.#saved(this.offers()); }
+
+  borrow(playerId: number, sharePercent: number): LoanInfo { this.#requireNoLiveMatch(); borrowPlayer(this.sim, playerId, sharePercent); return this.#saved(loanInfo(this.sim, playerId)!); }
+  lend(playerId: number, clubId: number, sharePercent: number): LoanInfo { this.#requireNoLiveMatch(); lendPlayer(this.sim, playerId, clubId, sharePercent); return this.#saved(loanInfo(this.sim, playerId)!); }
+  renew(playerId: number, terms: ContractTerms): RenewalResult { this.#requireNoLiveMatch(); const result = renewContract(this.sim, playerId, terms); return this.#saved(result); }
 
   assignScout(input: { staffId: number; weeks: number; playerId?: number; criteria?: ScoutingCriteria }): ScoutingView { assignScout(this.sim, input); return this.#saved(this.scouting()); }
   cancelScout(assignmentId: number): ScoutingView { cancelAssignment(this.sim, assignmentId); return this.#saved(this.scouting()); }

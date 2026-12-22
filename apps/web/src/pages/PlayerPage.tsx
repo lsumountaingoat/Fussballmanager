@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { game } from '../client.ts';
 import { date, money } from '../ui/format.ts';
 import { ATTRIBUTE, ATTRIBUTE_GROUP, ROLE, STATUS, TRAIT } from '../ui/labels.ts';
+import { LoanCard, RenewalCard } from './ContractCards.tsx';
 import { TransferTab } from './TransferTab.tsx';
 import { Badge, Card, ClubLink, Loading, Meter, PageTitle, Tabs, Tag, useNav, useView } from '../ui/kit.tsx';
 
@@ -71,9 +72,13 @@ export function PlayerPage({ id }: { id: number }) {
         </Card>
       )}
       {tab === 'contract' && (p.contract ? (
+        <div className="grid gap-4 md:grid-cols-2">
         <Card title="Vertrag">
           <dl className="divide-y divide-line">{([['Lohn pro Woche', money(p.contract.weeklySalary)], ['Beginn', date(p.contract.start)], ['Ende', date(p.contract.end)], ['Rolle', ROLE[p.contract.role]!], ['Ausstiegsklausel', p.contract.releaseClause ? money(p.contract.releaseClause) : 'keine'], ['Antrittsprämie', money(p.contract.signingBonus)], ['Prämie pro Einsatz', money(p.contract.appearanceBonus)], ['Prämie pro Tor', money(p.contract.goalBonus)]] as const).map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2"><dt className="text-muted">{k}</dt><dd className="num font-semibold">{v}</dd></div>)}</dl>
         </Card>
+        {p.own && <RenewalCard id={id} />}
+        {p.own && <LoanCard id={id} />}
+        </div>
       ) : <Card><p>{p.name} hat keinen Vertrag.</p></Card>)}
       {tab === 'career' && (
         <div className="grid gap-4 md:grid-cols-2">

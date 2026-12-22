@@ -38,12 +38,23 @@ export function checkWorld(world: WorldTables, gameDate: string): string[] {
     squads.set(c.clubId, [...(squads.get(c.clubId) ?? []), players.get(c.playerId)!.primaryPosition]);
     expect(c.endDate > gameDate && c.startDate <= gameDate, `Vertrag ${c.contractId} gilt heute nicht`);
   }
+  // Verliehene Spieler zählen sportlich zum Leihverein.
+  const sporting = new Map(contractOf);
+  for (const loan of world.loan.filter((l) => l.status === 'active')) {
+    expect(contractOf.get(loan.playerId) === loan.parentClubId, `Leihe ${loan.loanId}: Der Spieler gehört nicht zum Stammverein`);
+    sporting.set(loan.playerId, loan.loanClubId);
+    const position = players.get(loan.playerId)!.primaryPosition;
+    const home = squads.get(loan.parentClubId) ?? [];
+    home.splice(home.indexOf(position), 1);
+    squads.set(loan.parentClubId, home);
+    squads.set(loan.loanClubId, [...(squads.get(loan.loanClubId) ?? []), position]);
+  }
   for (const club of world.club) {
     const squad = squads.get(club.clubId) ?? [];
     expect(squad.length >= playerConfig.squad.min && squad.length <= playerConfig.squad.max, `${club.name}: ${squad.length} Spieler`);
     expect(squad.filter((p) => p === 'TW').length >= playerConfig.squad.minGoalkeepers, `${club.name}: zu wenig Torhüter`);
     for (const [label, positions] of Object.entries(GROUPS)) expect(squad.some((p) => positions.includes(p)), `${club.name}: niemand für ${label}`);
-    expect(club.captainId !== null && contractOf.get(club.captainId) === club.clubId, `${club.name}: Kapitän fehlt`);
+    expect(club.captainId !== null && sporting.get(club.captainId) === club.clubId, `${club.name}: Kapitän fehlt`);
   }
 
   const ids = { attributes: new Map(world.player_attributes.map((a) => [a.playerId, a])), state: new Map(world.player_state.map((s) => [s.playerId, s])), potential: new Map(world.player_potential.map((p) => [p.playerId, p])) };

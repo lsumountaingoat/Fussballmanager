@@ -1,5 +1,5 @@
 import { ATTRIBUTES, type Position } from '@fm/config';
-import { WORLD_TABLES, type AttributeRow, type ClubRow, type ContractRow, type PlayerRow, type PlayerStateRow, type PotentialRow, type WorldTables } from '@fm/engine';
+import { WORLD_TABLES, type LoanRow, type AttributeRow, type ClubRow, type ContractRow, type PlayerRow, type PlayerStateRow, type PotentialRow, type WorldTables } from '@fm/engine';
 
 export type TableName = keyof WorldTables;
 export type RowOf<T extends TableName> = WorldTables[T][number];
@@ -33,6 +33,12 @@ export class WorldStore {
   /** Aktive Verträge je Verein, nach Spielernummer sortiert. */
   readonly squad = new Map<number, ContractRow[]>();
   readonly facilities = new Map<number, Record<string, number>>();
+  /** Aktive Leihe je Spieler. */
+  readonly loanOf = new Map<number, LoanRow>();
+  /** Der echte Vertrag eines verliehenen Spielers (beim Stammverein). Im Kader des Leihvereins steht dafür ein Abbild. */
+  readonly parentContractOf = new Map<number, ContractRow>();
+  /** Abbilder von Verträgen im Kader des Leihvereins. Sie stehen nie in der Datei. */
+  readonly #shadows = new WeakSet<object>();
 
   readonly #inserted = new Map<TableName, Set<object>>();
   readonly #updated = new Map<TableName, Set<object>>();
@@ -52,6 +58,13 @@ export class WorldStore {
 
   /** Meldet eine Zeile, die direkt verändert wurde. */
   touch<T extends TableName>(table: T, row: RowOf<T>): void {
+    if (this.#shadows.has(row)) {
+      // Die Rolle beim Leihverein wird am echten Vertrag festgehalten, damit Laden und Weiterspielen dasselbe ergibt.
+      const shadow = row as unknown as ContractRow;
+      const parent = this.parentContractOf.get(shadow.playerId);
+      if (parent && parent.squadRole !== shadow.squadRole) { parent.squadRole = shadow.squadRole; mark(this.#updated, 'contract', parent); }
+      return;
+    }
     if (!this.#inserted.get(table)?.has(row)) mark(this.#updated, table, row);
   }
 
@@ -97,7 +110,7 @@ export class WorldStore {
   /** Baut alle Nachschlagewerke neu auf. Nötig nach dem Laden und nach jedem Saisonwechsel. */
   reindex(): void {
     const { world } = this;
-    for (const map of [this.player, this.state, this.attributes, this.potential, this.limits, this.secondary, this.club, this.contractOf, this.squad, this.facilities]) map.clear();
+    for (const map of [this.player, this.state, this.attributes, this.potential, this.limits, this.secondary, this.club, this.contractOf, this.squad, this.facilities, this.loanOf, this.parentContractOf]) map.clear();
     for (const p of world.player) this.player.set(p.playerId, p);
     for (const s of world.player_state) this.state.set(s.playerId, s);
     for (const a of world.player_attributes) this.attributes.set(a.playerId, a);
@@ -112,8 +125,46 @@ export class WorldStore {
       this.contractOf.set(c.playerId, c);
       this.squad.get(c.clubId)!.push(c);
     }
+    for (const loan of world.loan) if (loan.status === 'active') this.#moveToLoanClub(loan);
     for (const squad of this.squad.values()) squad.sort((a, b) => a.playerId - b.playerId);
     for (const f of world.club_facility) this.facilities.set(f.clubId, { ...this.facilities.get(f.clubId), [f.facilityType]: f.level });
+  }
+
+  /** Der Spieler wechselt sportlich zum Leihverein: Im Kader steht ein Abbild des Vertrags mit dem Lohnanteil des Leihvereins. */
+  #moveToLoanClub(loan: LoanRow): void {
+    const parent = this.contractOf.get(loan.playerId);
+    if (!parent) return;
+    const shadow: ContractRow = { ...parent, clubId: loan.loanClubId, weeklySalary: Math.round((parent.weeklySalary * loan.wageSharePercent) / 100), endDate: loan.endDate, signingBonus: 0 };
+    this.#shadows.add(shadow);
+    const parentSquad = this.squad.get(parent.clubId)!;
+    parentSquad.splice(parentSquad.indexOf(parent), 1);
+    this.squad.get(loan.loanClubId)!.push(shadow);
+    this.contractOf.set(loan.playerId, shadow);
+    this.parentContractOf.set(loan.playerId, parent);
+    this.loanOf.set(loan.playerId, loan);
+  }
+
+  startLoan(loan: LoanRow): void {
+    this.insert('loan', loan);
+    this.#moveToLoanClub(loan);
+    this.squad.get(loan.loanClubId)!.sort((a, b) => a.playerId - b.playerId);
+  }
+
+  /** Beendet die Leihe: Der echte Vertrag steht wieder im Kader des Stammvereins. */
+  endLoan(loan: LoanRow): void {
+    const shadow = this.contractOf.get(loan.playerId);
+    const parent = this.parentContractOf.get(loan.playerId);
+    loan.status = 'ended';
+    this.touch('loan', loan);
+    this.loanOf.delete(loan.playerId);
+    this.parentContractOf.delete(loan.playerId);
+    if (!shadow || !parent) return;
+    const squad = this.squad.get(loan.loanClubId)!;
+    squad.splice(squad.indexOf(shadow), 1);
+    this.contractOf.set(loan.playerId, parent);
+    const home = this.squad.get(parent.clubId)!;
+    home.push(parent);
+    home.sort((a, b) => a.playerId - b.playerId);
   }
 
   addContract(contract: ContractRow): void {

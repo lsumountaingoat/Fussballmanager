@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { game } from '../client.ts';
 import { date, money } from '../ui/format.ts';
 import { OFFER_TYPE, TAG_LABEL } from '../ui/labels.ts';
+import { LoanCard } from './ContractCards.tsx';
 import { Badge, Card, Loading, useNav, useView } from '../ui/kit.tsx';
 
 /** Reiter «Transfer» im Spielerprofil: Verfügbarkeit, Scoutingbericht, Angebot und Beobachtungsliste. */
@@ -66,6 +67,7 @@ export function TransferTab({ id, marketValue }: { id: number; marketValue: numb
           </div>
         )}
       </Card>
+      {t.kind === 'permanent' || t.kind === 'pre_contract' ? <LoanCard id={id} /> : null}
     </div>
   );
 }
